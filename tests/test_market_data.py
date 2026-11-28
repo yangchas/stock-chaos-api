@@ -153,8 +153,12 @@ class MarketDataTests(unittest.TestCase):
         self.api.get_dragon_tiger_list()
         self.assertEqual((self.last_call()[0], self.last_call()[1]["a"]),
                          (LHB_URL, "UpdateList"))
-        self.api.get_historical_dragon_tiger_list()
-        self.assertEqual(self.last_call()[1]["a"], "NewGetList")
+        self.api.get_historical_dragon_tiger_list("2026-11-27")
+        url, params = self.last_call()
+        self.assertEqual(url, LHB_URL)
+        self.assertEqual((params["c"], params["a"]), ("LongHuBang", "GetStockList"))
+        self.assertEqual((params["Type"], params["Time"], params["Index"], params["st"]),
+                         ("2", "2026-11-27", "0", "500"))
         self.api.get_historical_dragon_tiger_stock("600000", "2026-11-27")
         self.assertEqual((self.last_call()[1]["a"], self.last_call()[1]["StockID"]),
                          ("GetNewOneStockInfo", "600000"))

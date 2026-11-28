@@ -94,6 +94,17 @@ paths:
                   Order: '1'
                   UserID: '0'
                   Token: '0'
+              historicalDragonTigerStocks:
+                summary: Historical Dragon-Tiger stocks for one trading day
+                value:
+                  c: LongHuBang
+                  a: GetStockList
+                  Type: '2'
+                  Time: '2026-11-27'
+                  Index: '0'
+                  st: '500'
+                  UserID: '0'
+                  Token: '0'
       responses:
         '200':
           description: Raw JSON response from the selected service endpoint.
@@ -141,7 +152,7 @@ paths:
         - {host: apphis, c: StockLineData, a: GetInterviewsByDateZS, methods: [get_historical_market_interval_ranking]}
         - {host: apphis, c: HisStockRanking, a: HisRankingInfo_W8, methods: [get_historical_stock_ranking_page]}
         - {host: applhb, c: LongHuBang, a: UpdateList, methods: [get_dragon_tiger_list]}
-        - {host: applhb, c: Index, a: NewGetList, methods: [get_historical_dragon_tiger_list]}
+        - {host: applhb, c: LongHuBang, a: GetStockList, methods: [get_historical_dragon_tiger_list]}
         - {host: applhb, c: Stock, a: GetNewOneStockInfo, methods: [get_dragon_tiger_stock]}
         - {host: applhb, c: Comments, a: Get, methods: [get_dragon_tiger_comments]}
         - {host: applhb, c: UserSelectStock, a: GetAllUserSelStock, methods: [get_self_stock]}

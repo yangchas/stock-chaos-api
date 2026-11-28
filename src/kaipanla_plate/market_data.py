@@ -277,9 +277,15 @@ class KaipanlaMarketDataClient:
         """Get the current Dragon-Tiger (龙虎榜) stock list."""
         return self._request("LongHuBang", "UpdateList", host="lhb")
 
-    def get_historical_dragon_tiger_list(self) -> dict[str, Any]:
-        """Get the APK historical Dragon-Tiger list."""
-        return self._request("Index", "NewGetList", host="lhb")
+    def get_historical_dragon_tiger_list(
+        self,
+        target_date: str | date | datetime,
+    ) -> dict[str, Any]:
+        """Get all Dragon-Tiger stocks for one trading date."""
+        return self._request("LongHuBang", "GetStockList", {
+            "Type": "2", "Time": _date_string(target_date, "target_date"),
+            "Index": "0", "st": "500",
+        }, host="lhb")
 
     def get_dragon_tiger_stock(
         self,
