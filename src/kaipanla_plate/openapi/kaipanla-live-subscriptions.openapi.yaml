@@ -1,0 +1,720 @@
+openapi: 3.1.0
+info:
+  title: Live Data Subscription API
+  version: 1.0.0
+  summary: Request and response formats for live data feeds
+  description: >-
+    Operations return snapshots, updates, or versioned feed messages. Each
+    operation documents its request fields, response data, and message type.
+  x-python-functions:
+    fetch_socket_hierarchy:
+      parameters:
+        analysis_dir: {type: [string, 'null'], required: true, description: 'Pass null to use the default runtime'}
+        raw_dir: {type: string, required: true, description: 'Directory for captured raw protocol payloads'}
+        boards: {type: array, required: true, items: {$ref: '#/components/schemas/Board'}}
+        timeout: {type: number, required: false, default: 20.0, exclusiveMinimum: 0}
+      example: 'rows, data_day, metadata = fetch_socket_hierarchy(None, "data/raw", client.fetch_boards(), timeout=20)'
+      returns: '[rows, data_day, metadata]'
+      returnSchema: '#/components/schemas/SocketHierarchyResult'
+    fetch_socket_stock_boards:
+      parameters:
+        analysis_dir: {type: [string, 'null'], required: true, description: 'Pass null to use the default runtime'}
+        raw_dir: {type: string, required: true}
+        stock_id: {type: string, required: true, example: '600000'}
+        timeout: {type: number, required: false, default: 20.0, exclusiveMinimum: 0}
+      example: 'payload, metadata = fetch_socket_stock_boards(None, "data/raw", "600000")'
+      returns: '[payload, metadata]; payload includes stock_id, items, max_size and indexes'
+      returnSchema: '#/components/schemas/SocketStockBoardsResult'
+    fetch_realtime_stock_quotes:
+      parameters:
+        analysis_dir: {type: [string, 'null'], required: true, description: 'Pass null to use the default runtime'}
+        raw_dir: {type: string, required: true}
+        quota_type: {type: integer, required: false, default: 0, description: 'service command 3004 serverType'}
+        sort_type: {type: integer, required: false, default: 1, enum: [0, 1]}
+        limit_type: {type: integer, required: false, default: 0}
+        start: {type: integer, required: false, default: 0, minimum: 0}
+        count: {type: integer, required: false, default: 30, minimum: 1}
+        cx_type: {type: integer, required: false, default: 0, enum: [0, 1]}
+        st_type: {type: integer, required: false, default: 0, enum: [0, 1]}
+        zb_type: {type: integer, required: false, default: 0, enum: [0, 1]}
+        cyb_type: {type: integer, required: false, default: 0, enum: [0, 1]}
+        kcb_type: {type: integer, required: false, default: 0, enum: [0, 1]}
+        bjs_type: {type: integer, required: false, default: 1, enum: [0, 1]}
+        index_type: {type: string, required: false, default: ''}
+        duration: {type: number, required: false, default: 5.0, minimum: 0, description: 'Capture window seconds; 0 returns after the first snapshot'}
+        timeout: {type: number, required: false, default: 30.0, exclusiveMinimum: 0}
+        on_snapshot: {type: object, required: false, description: 'Optional Python callback called for each pushed snapshot'}
+        collect_snapshots: {type: boolean, required: false, default: true, description: 'Set false when consuming through callback to bound memory'}
+        stop_event: {type: object, required: false, description: 'Optional threading event for cooperative cancellation'}
+      example: 'snapshots, metadata = fetch_realtime_stock_quotes(None, "data/raw", quota_type=1, sort_type=1, start=0, count=100, duration=30, collect_snapshots=False, on_snapshot=handle_snapshot)'
+      returns: '[snapshots, metadata]'
+      returnSchema: '#/components/schemas/StockQuoteCaptureResult'
+    fetch_auction_bidding:
+      parameters:
+        analysis_dir: {type: [string, 'null'], required: true, description: 'Pass null to use the default runtime'}
+        raw_dir: {type: string, required: true}
+        order_type: {type: integer, required: false, default: 18, minimum: 0, description: '18 is verified as 涨停委买额'}
+        sort_type: {type: integer, required: false, default: 1, enum: [0, 1]}
+        start: {type: integer, required: false, default: 0, minimum: 0}
+        count: {type: integer, required: false, default: 30, minimum: 1}
+        cx_type: {type: integer, required: false, default: 0, enum: [0, 1]}
+        st_type: {type: integer, required: false, default: 0, enum: [0, 1]}
+        zb_type: {type: integer, required: false, default: 0, enum: [0, 1]}
+        cyb_type: {type: integer, required: false, default: 0, enum: [0, 1]}
+        kcb_type: {type: integer, required: false, default: 0, enum: [0, 1]}
+        duration: {type: number, required: false, default: 5.0, minimum: 0}
+        timeout: {type: number, required: false, default: 30.0, exclusiveMinimum: 0}
+        on_snapshot: {type: object, required: false}
+        collect_snapshots: {type: boolean, required: false, default: true}
+        stop_event: {type: object, required: false}
+      example: 'snapshots, metadata = fetch_auction_bidding(None, "data/raw", order_type=18, count=30, duration=30)'
+      returns: '[snapshots, metadata]'
+      returnSchema: '#/components/schemas/AuctionCaptureResult'
+    fetch_stock_detail:
+      parameters:
+        analysis_dir: {type: [string, 'null'], required: true, description: 'Pass null to use the default runtime'}
+        raw_dir: {type: string, required: true}
+        stock_id: {type: string, required: true, example: '600000'}
+        duration: {type: number, required: false, default: 5.0, minimum: 0}
+        timeout: {type: number, required: false, default: 30.0, exclusiveMinimum: 0}
+        kline_period: {type: integer, required: false, default: 1, minimum: 1}
+        kline_count: {type: integer, required: false, default: 120, minimum: 1}
+        on_update: {type: object, required: false}
+        collect_updates: {type: boolean, required: false, default: true}
+        stop_event: {type: object, required: false}
+      example: 'updates, metadata = fetch_stock_detail(None, "data/raw", "600000", duration=60, kline_period=1, kline_count=120)'
+      returns: '[updates, metadata]'
+      returnSchema: '#/components/schemas/StockDetailCaptureResult'
+    fetch_limit_up_ladder:
+      parameters:
+        analysis_dir: {type: [string, 'null'], required: true, description: 'Pass null to use the default runtime'}
+        raw_dir: {type: string, required: true}
+        command_id: {type: integer, required: false, default: 2120, enum: [2120, 2121], description: '2120涨停梯队，2121破板/未涨停'}
+        pid_type: {type: integer, required: true, minimum: 1, maximum: 5}
+        order_type: {type: integer, required: false, default: 4, minimum: 0}
+        sort_type: {type: integer, required: false, default: 0, enum: [0, 1]}
+        duration: {type: number, required: false, default: 5.0, minimum: 0}
+        timeout: {type: number, required: false, default: 30.0, exclusiveMinimum: 0}
+        on_snapshot: {type: object, required: false}
+        collect_snapshots: {type: boolean, required: false, default: true}
+        stop_event: {type: object, required: false}
+      example: 'snapshots, metadata = fetch_limit_up_ladder(None, "data/raw", command_id=2120, pid_type=1, duration=30)'
+      returns: '[snapshots, metadata]'
+      returnSchema: '#/components/schemas/LadderCaptureResult'
+    SubscriptionSpec:
+      parameters:
+        feed_type: {type: string, required: true, enum: [realtime_stocks, auction, limit_up_ladder, stock_detail]}
+        params: {type: object, required: true, description: 'Validated service feed parameters; exact keys depend on feed_type'}
+        name: {type: string, required: false, default: ''}
+      example: 'SubscriptionSpec("realtime_stocks", {"quota_type": 1, "count": 100}, name="主力净额前100")'
+      returns: 'Validated, identity-keyed SubscriptionSpec'
+      returnSchema: '#/components/schemas/SubscriptionSpec'
+    SubscriptionPlan.from_mapping:
+      parameters:
+        payload: {type: object, required: true, description: 'schema_version=1.0, subscriptions, and optional feed/queue limits'}
+      example: 'SubscriptionPlan.from_mapping({"schema_version":"1.0","subscriptions":[{"feed_type":"realtime_stocks","params":{"quota_type":1,"count":100}}]})'
+      returns: 'Validated SubscriptionPlan; duplicate feed requests and row/connection limit violations are rejected'
+      returnSchema: '#/components/schemas/SubscriptionPlan'
+    SubscriptionService:
+      parameters:
+        plan: {type: object, required: true, schema: '#/components/schemas/SubscriptionPlan'}
+        analysis_dir: {type: string, required: false, default: 'default runtime'}
+        session_duration_seconds: {type: number, required: false, default: 21600, exclusiveMinimum: 0}
+        timeout_seconds: {type: number, required: false, default: 30, exclusiveMinimum: 0}
+        queue_capacity: {type: integer, required: false, default: 8192, minimum: 1}
+        queue_full_timeout_seconds: {type: number, required: false, default: 5, exclusiveMinimum: 0}
+        reconnect_max_seconds: {type: number, required: false, default: 30, minimum: 1}
+      example: 'service = SubscriptionService(plan); service.start(); event = service.get_event(timeout=1); service.stop()'
+      returns: 'Started explicitly; consume FeedMessage values with get_event() or iter_events(), then call stop()'
+    SubscriptionService.start:
+      parameters: {}
+      example: 'service.start()'
+      returns: 'None; starts one worker per unique feed in the plan'
+    SubscriptionService.stop:
+      parameters:
+        join_timeout_seconds: {type: number, required: false, default: 10, minimum: 0}
+      example: 'service.stop(join_timeout_seconds=10)'
+      returns: 'None; requests cancellation and joins workers up to the supplied timeout'
+    SubscriptionService.get_event:
+      parameters:
+        timeout: {type: [number, 'null'], required: false, default: null, minimum: 0}
+      example: 'event = service.get_event(timeout=1.0)'
+      returns: 'FeedMessage or None when the queue times out or the service is drained'
+      returnSchema: '#/components/schemas/FeedMessage'
+    SubscriptionService.iter_events:
+      parameters:
+        poll_seconds: {type: number, required: false, default: 0.5, exclusiveMinimum: 0}
+      example: 'for event in service.iter_events(poll_seconds=0.5): consume(event.to_dict())'
+      returns: 'Iterator of FeedMessage values; finishes when workers drain'
+      returnSchema: '#/components/schemas/FeedMessage'
+    FeedMessage.create:
+      parameters:
+        feed_id: {type: string, required: true}
+        feed_type: {type: string, required: true, enum: [realtime_stocks, auction, limit_up_ladder, stock_detail]}
+        kind: {type: string, required: true, enum: [snapshot, delta, update, status]}
+        sequence: {type: integer, required: true, minimum: 1}
+        payload: {type: object, required: false, default: {}}
+        source_time: {type: string, required: false, default: ''}
+        base_sequence: {type: [integer, 'null'], required: false}
+        connection_generation: {type: integer, required: false, default: 0}
+        state: {type: string, required: false, default: ''}
+        error: {type: string, required: false, default: ''}
+        received_at: {type: string, required: false, format: date-time, description: 'Generated when omitted'}
+      example: 'FeedMessage.create(feed_id=spec.feed_id, feed_type=FeedType.AUCTION, kind=FeedMessageKind.SNAPSHOT, sequence=1, payload={"items": []})'
+      returns: 'Immutable FeedMessage'
+      returnSchema: '#/components/schemas/FeedMessage'
+    FeedMessage.to_dict:
+      parameters: {}
+      example: 'event.to_dict()'
+      returns: 'JSON-compatible mapping with schema_version, feed identity, kind, sequence, source/receive time and payload'
+      returnSchema: '#/components/schemas/FeedMessage'
+    SubscriptionSpec.to_dict:
+      parameters: {}
+      example: 'spec.to_dict()'
+      returns: 'JSON-compatible feed identity, type, label and normalized parameters'
+      returnSchema: '#/components/schemas/SubscriptionSpec'
+  x-python-classes:
+    FeedMessage:
+      fields: '#/components/schemas/FeedMessage'
+      example: 'event.to_dict()'
+      description: 'Versioned snapshot/delta/update/status message with sequence and reconnect generation'
+    FeedType:
+      values: [realtime_stocks, auction, limit_up_ladder, stock_detail]
+    FeedMessageKind:
+      values: [snapshot, delta, update, status]
+  x-python-properties:
+    SubscriptionSpec.identity: {type: string, description: 'Stable SHA-256 identity of normalized upstream parameters'}
+    SubscriptionSpec.feed_id: {type: string, description: 'Feed type and identity prefix'}
+    SubscriptionSpec.requested_rows: {type: integer, description: 'Row count charged to plan max_total_rows for list feeds'}
+paths: {}
+components:
+  schemas:
+    Board:
+      type: object
+      required: [板块代码, 板块名称]
+      properties:
+        板块代码: {type: string}
+        板块名称: {type: string}
+    BoardHierarchyRow:
+      type: object
+      required: [板块代码, 板块名称, 父板块代码, 父板块名称, 数据日期]
+      properties:
+        板块代码: {type: string}
+        板块名称: {type: string}
+        父板块代码: {type: string}
+        父板块名称: {type: string}
+        数据日期: {type: string, format: date}
+    CaptureMetadata:
+      type: object
+      description: 'Metadata returned as the final tuple element. Properties vary by capture function; this schema lists the stable keys used across the package.'
+      properties:
+        source: {type: string}
+        captured_at: {type: string, format: date-time}
+        snapshot_count: {type: integer}
+        row_count: {type: integer}
+        duration_seconds: {type: number}
+        raw_file: {type: string}
+        diagnostics_file: {type: string}
+        connection_generations: {type: array, items: {type: integer}}
+        reconnect_count: {type: integer}
+        start: {type: integer}
+        requested_count: {type: integer}
+        server_total: {type: integer}
+        request_params: {type: object, additionalProperties: true}
+        pid_type: {type: integer}
+        metric_name: {type: string}
+        data_day: {type: string}
+        command_id: {type: integer}
+        stock_id: {type: string}
+        commands_received: {type: array, items: {type: integer}}
+        commands_missing: {type: array, items: {type: integer}}
+        update_count: {type: integer}
+        dataset_type: {type: integer}
+        timestamp: {type: integer}
+        socket_rows: {type: integer}
+        resolved_rows: {type: integer}
+        missing_parent_names: {type: integer}
+        item_count: {type: integer}
+        max_size: {type: integer}
+        indexes: {type: array, items: {type: integer}}
+        is_full_snapshot: {type: boolean}
+      additionalProperties: true
+    SnapshotBase:
+      type: object
+      required: [items, received_at, command, connection_generation]
+      properties:
+        received_at: {type: string, format: date-time}
+        command: {type: integer, description: 'service Socket response command ID'}
+        response_kind: {type: integer, description: 'service Socket frame kind'}
+        connection_generation: {type: integer, minimum: 1}
+        indexes: {type: array, items: {type: integer}, description: 'Indexed row updates; empty usually indicates a full snapshot'}
+        items: {type: array, items: {type: object, additionalProperties: true}}
+      additionalProperties: true
+    RealtimeStockItem:
+      type: object
+      required: [stock_id, stock_name, status, quotas, bid_quotas]
+      description: 'Raw service command 3004 row. Quota strings are kept in server order; their exact labels vary with quota_type.'
+      properties:
+        stock_id: {type: string}
+        stock_name: {type: string}
+        status: {type: integer}
+        stock_tag: {type: string}
+        financing_tag: {type: integer}
+        lt_tag: {type: string}
+        jc_tag: {type: string}
+        kcb_tag: {type: string}
+        xh_tag: {type: string}
+        ts_tag: {type: string}
+        kzz_tag: {type: integer}
+        warn_tag: {type: string}
+        news_flash_tag: {type: string}
+        index_contribution: {type: number}
+        quotas: {type: array, items: {type: string}, description: 'Raw quota strings in service/server order; interpret using requested quota_type'}
+        kzz_quotas: {type: array, items: {type: string}}
+        featured_quotas: {type: array, items: {type: string}}
+        bid_quotas_raw_hex: {type: string}
+        bid_quotas: {$ref: '#/components/schemas/BidQuotas'}
+    BidQuotas:
+      type: object
+      required: [price_line_raw_hex, inc_rate, price, vol_ratio, turnover]
+      properties:
+        price_line_raw_hex: {type: string}
+        inc_rate: {type: [number, 'null']}
+        price: {type: [integer, 'null']}
+        vol_ratio: {type: [number, 'null']}
+        turnover: {type: [integer, 'null']}
+    RealtimeStockSnapshot:
+      allOf:
+        - $ref: '#/components/schemas/SnapshotBase'
+        - type: object
+          required: [quota_type, sort_type, start, count, total, indexes, items]
+          properties:
+            command: {const: 3004}
+            quota_type: {type: integer}
+            sort_type: {type: integer}
+            cx_type: {type: integer}
+            limit_type: {type: integer}
+            st_type: {type: integer}
+            zb_type: {type: integer}
+            cyb_type: {type: integer}
+            kcb_type: {type: integer}
+            bjs_type: {type: integer}
+            index_type: {type: string}
+            start: {type: integer}
+            count: {type: integer}
+            total: {type: integer}
+            min_mtime: {type: integer}
+            max_mtime: {type: integer}
+            days: {type: array, items: {type: string}}
+            timestamp: {type: integer}
+            indexes: {type: array, items: {type: integer}}
+            index_names: {type: array, items: {type: string}}
+            items: {type: array, items: {$ref: '#/components/schemas/RealtimeStockItem'}}
+            msg_id: {type: integer}
+            requested_start_time: {type: integer}
+            requested_end_time: {type: integer}
+    AuctionItem:
+      type: object
+      required: [stock_id, stock_name, stock_tag, financing_tag, back_zt, warn_tag, quotas_raw,
+        limit_bid_amount_raw, auction_change_raw, auction_net_amount_raw, auction_turnover_rate_raw,
+        auction_turnover_raw, raw_protobuf_hex]
+      description: 'Raw command 2103 row. Auction values are retained as strings exactly as returned by the service.'
+      properties:
+        stock_id: {type: string}
+        stock_name: {type: string}
+        stock_tag: {type: string}
+        financing_tag: {type: integer}
+        back_zt: {type: integer}
+        warn_tag: {type: string}
+        quotas_raw: {type: array, items: {type: string}}
+        limit_bid_amount_raw: {type: string, description: 'Quota position 0; raw涨停委买额'}
+        auction_change_raw: {type: string, description: 'Quota position 1; raw竞价涨幅'}
+        auction_net_amount_raw: {type: string, description: 'Quota position 2; raw竞价净额'}
+        auction_turnover_rate_raw: {type: string, description: 'Quota position 3; raw竞价换手率'}
+        auction_turnover_raw: {type: string, description: 'Quota position 4; raw竞价成交额'}
+        raw_protobuf_hex: {type: string}
+    AuctionSnapshot:
+      allOf:
+        - $ref: '#/components/schemas/SnapshotBase'
+        - type: object
+          required: [pid_type, order_type, sort_type, index, count, max_size, date, items]
+          properties:
+            command: {const: 2103}
+            pid_type: {type: integer, const: 8}
+            order_type: {type: integer}
+            sort_type: {type: integer}
+            index: {type: integer}
+            count: {type: integer}
+            cx_type: {type: integer}
+            st_type: {type: integer}
+            zb_type: {type: integer}
+            cyb_type: {type: integer}
+            kcb_type: {type: integer}
+            max_size: {type: integer}
+            date: {type: string}
+            indexes: {type: array, items: {type: integer}}
+            items: {type: array, items: {$ref: '#/components/schemas/AuctionItem'}}
+    LimitUpLadderItem:
+      type: object
+      required: [raw_protobuf_hex]
+      properties:
+        stock_id: {type: string}
+        stock_name: {type: string}
+        tag: {type: integer}
+        state: {type: integer}
+        price_raw: {type: integer}
+        increase: {type: number}
+        price: {type: number, description: 'price_raw / 10000'}
+        zt_time: {type: integer}
+        zt_reason: {type: string}
+        zt_reason_count: {type: integer}
+        zt_reason_jump_id: {type: string}
+        zt_state: {type: string}
+        zt_turnover: {type: integer}
+        zt_max_turnover: {type: integer}
+        main_net_amount: {type: integer}
+        main_buy: {type: integer}
+        main_sell: {type: integer}
+        total_turnover: {type: integer}
+        plate: {type: string}
+        amplitude: {type: number}
+        real_circulation: {type: integer}
+        turnover_rate: {type: number}
+        raw_protobuf_hex: {type: string}
+    LimitUpLadderSnapshot:
+      allOf:
+        - $ref: '#/components/schemas/SnapshotBase'
+        - type: object
+          required: [pid_type, order_type, sort_type, day, total, indexes, items]
+          properties:
+            command: {enum: [2120, 2121]}
+            pid_type: {type: integer, minimum: 1, maximum: 5}
+            order_type: {type: integer}
+            sort_type: {type: integer}
+            day: {type: string}
+            total: {type: integer}
+            indexes: {type: array, items: {type: integer}}
+            items: {type: array, items: {$ref: '#/components/schemas/LimitUpLadderItem'}}
+    RelatedPlateItem:
+      type: object
+      required: [plate_id, plate_name, plate_inc_rate, stock_id, stock_name, stock_inc_rate, relation_type_code]
+      properties:
+        plate_id: {type: string}
+        plate_name: {type: string}
+        plate_inc_rate: {type: number}
+        stock_id: {type: string}
+        stock_name: {type: string}
+        stock_inc_rate: {type: number}
+        relation_type_code: {type: integer}
+    SocketStockBoardsPayload:
+      type: object
+      required: [stock_id, items, indexes, max_size]
+      properties:
+        stock_id: {type: string}
+        items: {type: array, items: {$ref: '#/components/schemas/RelatedPlateItem'}}
+        indexes: {type: array, items: {type: integer}}
+        max_size: {type: integer}
+    BookLevel:
+      type: object
+      required: [price_raw, price_color, volume_raw, turnover_raw]
+      properties:
+        price_raw: {type: integer}
+        price_color: {type: integer}
+        volume_raw: {type: integer}
+        turnover_raw: {type: integer}
+    StockDetailUpdate:
+      type: object
+      required: [stock_id, command, response_kind, received_at, connection_generation, data]
+      properties:
+        stock_id: {type: string}
+        command: {type: integer, enum: [2001, 2002, 2005, 2010, 2011, 2015, 2400, 2402]}
+        response_kind: {type: integer, description: 'service Socket frame kind'}
+        received_at: {type: string, format: date-time}
+        connection_generation: {type: integer, minimum: 1}
+        data:
+          anyOf:
+            - {$ref: '#/components/schemas/StockQuoteDetail'}
+            - {$ref: '#/components/schemas/RelatedPlates'}
+            - {$ref: '#/components/schemas/RangeTrade'}
+            - {$ref: '#/components/schemas/MinuteOrderBook'}
+            - {$ref: '#/components/schemas/TransactionPrice'}
+            - {$ref: '#/components/schemas/TransactionVolume'}
+            - {$ref: '#/components/schemas/KlineData'}
+      x-command-data-schemas:
+        '2005': '#/components/schemas/StockQuoteDetail'
+        '2010': '#/components/schemas/RelatedPlates'
+        '2011': '#/components/schemas/RangeTrade'
+        '2015': '#/components/schemas/MinuteOrderBook'
+        '2001': '#/components/schemas/TransactionPrice'
+        '2002': '#/components/schemas/TransactionVolume'
+        '2400': '#/components/schemas/KlineData'
+        '2402': '#/components/schemas/KlineData'
+    StockQuoteDetail:
+      type: object
+      required: [stock_id, stock_name, stock_tag, day, time, status, book]
+      description: 'Raw service command 2005 quote. Values with the _raw suffix preserve the protocol value without display-unit conversion.'
+      properties:
+        stock_id: {type: string}
+        stock_name: {type: string}
+        stock_tag: {type: string}
+        day: {type: integer}
+        time: {type: integer}
+        status: {type: integer}
+        pre_close_raw: {type: integer}
+        latest_raw: {type: integer}
+        open_raw: {type: integer}
+        high_raw: {type: integer}
+        low_raw: {type: integer}
+        high_limit_raw: {type: integer}
+        low_limit_raw: {type: integer}
+        volume_raw: {type: integer}
+        turnover_raw: {type: integer}
+        amplitude_raw: {type: number}
+        turnover_rate_raw: {type: number}
+        volume_ratio_raw: {type: number}
+        market_cap_raw: {type: integer}
+        float_market_cap_raw: {type: integer}
+        real_float_market_cap_raw: {type: integer}
+        financing_tag: {type: integer}
+        average_price_raw: {type: integer}
+        entrust_ratio_raw: {type: number}
+        pe_ratio_raw: {type: number}
+        pb_ratio_raw: {type: number}
+        total_shares_raw: {type: integer}
+        float_shares_raw: {type: integer}
+        pledge_ratio_raw: {type: number}
+        in_volume_raw: {type: integer}
+        out_volume_raw: {type: integer}
+        closing_volume_raw: {type: integer}
+        closing_turnover_raw: {type: integer}
+        ttm_pe_ratio_raw: {type: number}
+        yesterday_price_raw: {type: integer}
+        book:
+          type: object
+          properties:
+            buy_total_raw: {type: integer}
+            buy_turnover_raw: {type: integer}
+            sell_total_raw: {type: integer}
+            sell_turnover_raw: {type: integer}
+            limit_up_bid_turnover_raw: {type: integer}
+            bids: {type: array, items: {$ref: '#/components/schemas/BookLevel'}}
+            asks: {type: array, items: {$ref: '#/components/schemas/BookLevel'}}
+          additionalProperties: false
+      additionalProperties: true
+    RelatedPlates:
+      type: object
+      required: [stock_id, items, indexes, max_size]
+      properties:
+        stock_id: {type: string}
+        items: {type: array, items: {$ref: '#/components/schemas/RelatedPlateItem'}}
+        indexes: {type: array, items: {type: integer}}
+        max_size: {type: integer}
+    RangeTrade:
+      type: object
+      required: [stock_id, day, total, items]
+      properties:
+        stock_id: {type: string}
+        day: {type: string}
+        total: {type: integer}
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              time: {type: string}
+              large_capital_raw: {type: number}
+              medium_capital_raw: {type: number}
+              small_capital_raw: {type: number}
+              smallest_capital_raw: {type: number}
+              volume_rate_raw: {type: number}
+              yesterday_count_raw: {type: integer}
+              turnover_raw: {type: number}
+              main_buy_raw: {type: number}
+              main_sell_raw: {type: number}
+              main_net_raw: {type: number}
+    MinuteOrderBook:
+      type: object
+      required: [stock_id, total, pre_close_raw, items]
+      properties:
+        stock_id: {type: string}
+        total: {type: integer}
+        pre_close_raw: {type: integer}
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              time: {type: integer}
+              sell_turnover_raw: {type: integer}
+              buy_turnover_raw: {type: integer}
+              sell_total_raw: {type: integer}
+              buy_total_raw: {type: integer}
+              asks: {type: array, items: {$ref: '#/components/schemas/MinuteBookLevel'}}
+              bids: {type: array, items: {$ref: '#/components/schemas/MinuteBookLevel'}}
+    MinuteBookLevel:
+      type: object
+      required: [price_raw, volume_raw]
+      properties:
+        price_raw: {type: integer}
+        volume_raw: {type: integer}
+    TransactionPrice:
+      type: object
+      required: [stock_id, day, pre_close_raw, high_raw, low_raw, status, timestamp, data_timestamp, total, items]
+      properties:
+        stock_id: {type: string}
+        day: {type: integer}
+        pre_close_raw: {type: integer}
+        high_raw: {type: integer}
+        low_raw: {type: integer}
+        status: {type: integer}
+        timestamp: {type: integer}
+        data_timestamp: {type: integer}
+        total: {type: integer}
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              time: {type: integer}
+              latest_raw: {type: integer}
+              average_raw: {type: integer}
+              origin_raw: {type: integer}
+    TransactionVolume:
+      type: object
+      required: [stock_id, day, total, items]
+      properties:
+        stock_id: {type: string}
+        day: {type: integer}
+        total: {type: integer}
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              time: {type: integer}
+              volume_raw: {type: integer}
+              turnover_raw: {type: integer}
+              color_code: {type: integer}
+              origin_raw: {type: integer}
+    KlineData:
+      type: object
+      required: [stock_id, period, timestamp, total_market_cap_raw, issue_price_raw, plate_type, plate_day, items]
+      properties:
+        stock_id: {type: string}
+        period: {type: integer}
+        timestamp: {type: integer}
+        total_market_cap_raw: {type: integer}
+        issue_price_raw: {type: integer}
+        plate_type: {type: integer}
+        plate_day: {type: string}
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              day: {type: integer}
+              time: {type: integer}
+              open_raw: {type: integer}
+              close_raw: {type: integer}
+              high_raw: {type: integer}
+              low_raw: {type: integer}
+              volume_raw: {type: integer}
+              turnover_raw: {type: integer}
+              turnover_rate_raw: {type: number}
+              extra_10_raw: {type: integer}
+              limit_up_reason: {type: string}
+              limit_up_state: {type: integer}
+      description: 'Fields preserve service raw integer units; the parser does not convert prices or amounts unless explicitly stated.'
+    StockDetailUpdate:
+      type: object
+      required: [stock_id, command, data]
+      properties:
+        stock_id: {type: string}
+        command: {type: integer, enum: [2001, 2002, 2005, 2010, 2011, 2015, 2400, 2402]}
+        data: {type: object, additionalProperties: true}
+        connection_generation: {type: integer}
+      additionalProperties: true
+    SocketHierarchyResult:
+      type: array
+      prefixItems:
+        - type: array
+          items: {$ref: '#/components/schemas/BoardHierarchyRow'}
+        - type: string
+          format: date
+        - $ref: '#/components/schemas/CaptureMetadata'
+      minItems: 3
+      maxItems: 3
+    SocketStockBoardsResult:
+      type: array
+      prefixItems:
+        - $ref: '#/components/schemas/SocketStockBoardsPayload'
+        - $ref: '#/components/schemas/CaptureMetadata'
+      minItems: 2
+      maxItems: 2
+    StockQuoteCaptureResult:
+      type: array
+      prefixItems:
+        - type: array
+          items: {$ref: '#/components/schemas/RealtimeStockSnapshot'}
+        - $ref: '#/components/schemas/CaptureMetadata'
+      minItems: 2
+      maxItems: 2
+    AuctionCaptureResult:
+      type: array
+      prefixItems:
+        - type: array
+          items: {$ref: '#/components/schemas/AuctionSnapshot'}
+        - $ref: '#/components/schemas/CaptureMetadata'
+      minItems: 2
+      maxItems: 2
+    StockDetailCaptureResult:
+      type: array
+      prefixItems:
+        - type: array
+          items: {$ref: '#/components/schemas/StockDetailUpdate'}
+        - $ref: '#/components/schemas/CaptureMetadata'
+      minItems: 2
+      maxItems: 2
+    LadderCaptureResult:
+      type: array
+      prefixItems:
+        - type: array
+          items: {$ref: '#/components/schemas/LimitUpLadderSnapshot'}
+        - $ref: '#/components/schemas/CaptureMetadata'
+      minItems: 2
+      maxItems: 2
+    SubscriptionSpec:
+      type: object
+      required: [feed_id, feed_type, name, params]
+      properties:
+        feed_id: {type: string}
+        feed_type: {type: string}
+        name: {type: string}
+        params: {type: object, additionalProperties: true}
+    SubscriptionPlan:
+      type: object
+      required: [subscriptions, max_active_feeds, max_total_rows, startup_stagger_seconds]
+      properties:
+        subscriptions:
+          type: array
+          items: {$ref: '#/components/schemas/SubscriptionSpec'}
+        max_active_feeds: {type: integer, minimum: 1, default: 16}
+        max_total_rows: {type: integer, minimum: 1, default: 500}
+        startup_stagger_seconds: {type: number, minimum: 0, default: 1.5}
+    FeedMessage:
+      type: object
+      required: [schema_version, feed_id, feed_type, kind, sequence, received_at, payload]
+      properties:
+        schema_version: {type: string, example: '1.0'}
+        feed_id: {type: string}
+        feed_type: {type: string, enum: [realtime_stocks, auction, limit_up_ladder, stock_detail]}
+        kind: {type: string, enum: [snapshot, delta, update, status]}
+        sequence: {type: integer, minimum: 1}
+        base_sequence: {type: [integer, 'null']}
+        received_at: {type: string, format: date-time}
+        source_time: {type: string}
+        connection_generation: {type: integer}
+        state: {type: string}
+        error: {type: string}
+        payload: {type: object, additionalProperties: true}
+

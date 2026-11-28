@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kaipanla-plate-data"
+version = "0.7.0"
+description = "Fetch Kaipanla board, market, stock and live quote data using APK protocols"
+requires-python = ">=3.10"
+dependencies = [
+    "cryptography>=41",
+    "pyelftools>=0.30",
+    "unicorn>=2.0",
+]
+
+[project.scripts]
+kaipanla-sync = "kaipanla_plate.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+kaipanla_plate = [
+    "_challenge/native/*.py",
+    "_challenge/native/*.so",
+    "_challenge/native/*.der",
+    "_challenge/native/*.pem",
+    "_challenge/native/*.p12",
+    "_challenge/assets/*",
+    "_challenge/*.json",
+    "openapi/*.yaml",
+]
+

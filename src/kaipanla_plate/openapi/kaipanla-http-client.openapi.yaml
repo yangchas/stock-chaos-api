@@ -1,0 +1,178 @@
+openapi: 3.1.0
+info:
+  title: HTTP Data Client API
+  version: 1.0.0
+  summary: Board directory and constituent queries
+  description: >-
+    Documents the HTTP operations exposed by the Python client, including
+    request fields and response formats.
+  x-python-functions:
+    KaipanlaClient:
+      parameters:
+        interval: {type: number, required: false, default: 1.0, minimum: 1.0, description: 'Minimum seconds between HTTP request starts'}
+        timeout: {type: number, required: false, default: 30.0, exclusiveMinimum: 0}
+        retries: {type: integer, required: false, default: 4, minimum: 0}
+        device_id: {type: string, required: false, description: 'Generated when omitted'}
+      example: 'client = KaipanlaClient(interval=1.5, timeout=30, retries=2)'
+      returns: 'Paced, read-only HTTP client'
+    KaipanlaClient.fetch_boards:
+      parameters: {}
+      example: 'boards = client.fetch_boards()'
+      returns: 'Sorted list of {板块代码, 板块名称}; codes remain strings'
+      returnSchema: '#/components/schemas/BoardList'
+    KaipanlaClient.fetch_board_members:
+      parameters:
+        board: {type: object, required: true, schema: '#/components/schemas/Board'}
+      example: 'members = client.fetch_board_members({"板块代码":"801001","板块名称":"芯片"})'
+      returns: 'Mapping with board identifiers, interface total, data_dates, and 成分股 as sorted [stock_id, stock_name] pairs'
+      returnSchema: '#/components/schemas/BoardMembersResult'
+    KaipanlaClient.get_json:
+      parameters:
+        url: {type: string, required: true}
+        params: {type: object, required: true, additionalProperties: {type: string}}
+      example: 'payload = client.get_json(BOARD_LIST_URL, {"c":"Stock","a":"GetSrarchStockMess"})'
+      returns: 'Raw JSON object; uses GET query parameters'
+      returnSchema: '#/components/schemas/RawObject'
+    KaipanlaClient.post_json:
+      parameters:
+        url: {type: string, required: true}
+        params: {type: object, required: true, additionalProperties: {type: string}}
+      example: 'payload = client.post_json(HISTORY_URL, {"c":"...","a":"..."})'
+      returns: 'Raw JSON object; sends URL-encoded POST form plus service common fields'
+      returnSchema: '#/components/schemas/RawObject'
+servers:
+  - url: https://pclhb.kaipanla.com/w1/api
+    description: Board directory endpoint
+  - url: https://apphq.kaipanla.com/w1/api
+    description: Quote and board constituent endpoint
+paths:
+  /index.php:
+    get:
+      operationId: getBoardDirectory
+      summary: Get the board catalogue
+      description: service request Stock/GetSrarchStockMess. The Python client normalizes and sorts the Plate array.
+      tags: [Board directory]
+      security: []
+      parameters:
+        - name: c
+          in: query
+          required: true
+          schema: {const: Stock}
+        - name: a
+          in: query
+          required: true
+          schema: {const: GetSrarchStockMess}
+      responses:
+        '200':
+          description: Board catalogue response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Plate]
+                properties:
+                  Plate:
+                    type: array
+                    items:
+                      type: object
+                      required: [s, n]
+                      properties:
+                        s: {type: string, description: 'Board ID'}
+                        n: {type: string, description: 'Board name'}
+    post:
+      operationId: getBoardMembers
+      summary: Get a board's constituent stocks
+      description: service request ZhiShuRanking/ZhiShuStockList_W8; the client pages with st=2000 and returns sorted unique stock IDs.
+      tags: [Board directory]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [c, a, Type, IsKZZType, Order, PlateID, Index, st, old, IsZZ, filterType]
+              properties:
+                c: {const: ZhiShuRanking}
+                a: {const: ZhiShuStockList_W8}
+                Type: {type: string, default: '1'}
+                IsKZZType: {type: string, default: '0'}
+                Order: {type: string, default: '0'}
+                PlateID: {type: string, example: '801001'}
+                Index: {type: string, example: '0'}
+                st: {type: string, maximum: 2000, example: '2000'}
+                old: {type: string, default: '1'}
+                IsZZ: {type: string, default: '0'}
+                filterType: {type: string, default: '0'}
+                TSZB: {type: string, default: ''}
+                TSZB_Type: {type: string, default: '0'}
+                UserID: {type: string, default: '0'}
+                Token: {type: string, default: '0'}
+                DeviceID: {type: string}
+                apiv: {type: string, default: w49}
+                PhoneOSNew: {type: string, default: '1'}
+                VerSion: {type: string, default: 6.4.20.1}
+                Red: {type: string, default: '0'}
+            example:
+              c: ZhiShuRanking
+              a: ZhiShuStockList_W8
+              Type: '1'
+              IsKZZType: '0'
+              Order: '0'
+              PlateID: '801001'
+              Index: '0'
+              st: '2000'
+              old: '1'
+              IsZZ: '0'
+              filterType: '0'
+              TSZB: ''
+              TSZB_Type: '0'
+              UserID: '0'
+              Token: '0'
+      responses:
+        '200':
+          description: Board member page
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errcode: {oneOf: [{type: integer}, {type: string}]}
+                  errmsg: {type: string}
+                  Count: {type: integer}
+                  Day: {type: array, items: {type: string}}
+                  list:
+                    type: array
+                    items:
+                      type: array
+                      prefixItems: [{type: string, description: 'Stock ID'}, {type: string, description: 'Stock name'}]
+components:
+  schemas:
+    Board:
+      type: object
+      required: [板块代码, 板块名称]
+      properties:
+        板块代码: {type: string}
+        板块名称: {type: string}
+    BoardList:
+      type: array
+      items: {$ref: '#/components/schemas/Board'}
+    BoardMembersResult:
+      type: object
+      required: [板块代码, 板块名称, 接口总数, 数据日期, 成分股]
+      properties:
+        板块代码: {type: string}
+        板块名称: {type: string}
+        接口总数: {type: integer}
+        数据日期: {type: array, items: {type: string}}
+        成分股:
+          type: array
+          items:
+            type: array
+            prefixItems: [{type: string, description: 'Stock ID'}, {type: string, description: 'Stock name'}]
+            minItems: 2
+            maxItems: 2
+    RawObject:
+      type: object
+      additionalProperties: true
+

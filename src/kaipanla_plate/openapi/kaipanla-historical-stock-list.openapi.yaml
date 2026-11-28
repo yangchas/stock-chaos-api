@@ -1,0 +1,225 @@
+openapi: 3.1.0
+info:
+  title: Historical Stock Ranking API
+  version: 1.0.0
+  summary: Historical stock list with date, intraday interval, and pagination
+  description: >-
+    Describes the HisStockRanking/HisRankingInfo_W8 request and normalized
+    download functions. The API supports one trading date
+    per request and pages through that date's stock list. For 09:25–09:30, the
+    package also exposes interval turnover and interval main net under auction
+    amount/net aliases. Those are interval values, not the live auction
+    socket's separate fields.
+  x-python-functions:
+    KaipanlaClient.fetch_historical_stock_ranking_page:
+      parameters:
+        day: {type: string, required: true, format: 'YYYYMMDD'}
+        start_time: {type: string, required: true, format: 'HHMM'}
+        end_time: {type: string, required: true, format: 'HHMM'}
+        quota_type: {type: integer, required: true, enum: [1, 2, 3, 8]}
+        sort_type: {type: integer, required: true, enum: [0, 1]}
+        index: {type: integer, required: true, minimum: 0}
+        page_size: {type: integer, required: true, minimum: 1, maximum: 2000}
+        ratio: {type: integer, required: false, default: 4}
+        include_filter: {type: boolean, required: false, default: false}
+        include_st: {type: boolean, required: false, default: false}
+        include_motherboard: {type: boolean, required: false, default: false}
+        include_gem: {type: boolean, required: false, default: false}
+        include_tib: {type: boolean, required: false, default: false}
+        include_bjs: {type: boolean, required: false, default: false}
+      example: 'client.fetch_historical_stock_ranking_page(day="20261127", start_time="0925", end_time="0930", quota_type=1, sort_type=1, index=0, page_size=100)'
+      returns: 'Raw service mapping with Count and positional list rows'
+      returnSchema: '#/components/schemas/RawHistoricalRankingResponse'
+    fetch_historical_stock_list_page:
+      parameters:
+        client: {type: object, required: true, description: 'Configured KaipanlaClient instance'}
+        day: {type: string, required: true, format: 'YYYY-MM-DD or YYYYMMDD'}
+        start_time: {type: string, required: true, format: 'HH:MM[:SS] or HHMM[SS]'}
+        end_time: {type: string, required: true, format: 'HH:MM[:SS] or HHMM[SS]'}
+        sort_by: {type: string, required: false, default: main-net, enum: [main-net, two-minute-turnover, main-buy, turnover]}
+        descending: {type: boolean, required: false, default: true}
+        index: {type: integer, required: false, default: 0, minimum: 0}
+        page_size: {type: integer, required: false, default: 2000, minimum: 1, maximum: 2000}
+        ratio: {type: integer, required: false, default: 4}
+        include_filter: {type: boolean, required: false, default: false}
+        include_st: {type: boolean, required: false, default: false}
+        include_motherboard: {type: boolean, required: false, default: false}
+        include_gem: {type: boolean, required: false, default: false}
+        include_tib: {type: boolean, required: false, default: false}
+        include_bjs: {type: boolean, required: false, default: false}
+        include_raw: {type: boolean, required: false, default: false, description: 'Include the complete raw page response'}
+      example: 'fetch_historical_stock_list_page(client, day="2026-11-27", start_time="09:25", end_time="09:30", sort_by="main-net", index=0, page_size=100)'
+      returnSchema: '#/components/schemas/HistoricalStockListPage'
+    download_historical_stock_list:
+      parameters:
+        day: {type: string, required: true, format: 'YYYY-MM-DD or YYYYMMDD'}
+        start_time: {type: string, required: true, format: 'HH:MM[:SS] or HHMM[SS]'}
+        end_time: {type: string, required: true, format: 'HH:MM[:SS] or HHMM[SS]'}
+        sort_by: {type: string, required: false, default: main-net, enum: [main-net, two-minute-turnover, main-buy, turnover]}
+        descending: {type: boolean, required: false, default: true}
+        page_size: {type: integer, required: false, default: 2000, minimum: 1, maximum: 2000}
+        max_rows: {type: integer, required: false, minimum: 1, description: 'Optional cap for a bounded download'}
+        output_path: {type: string, required: false, description: 'Optional normalized UTF-8 BOM CSV path'}
+        client: {type: object, required: false, description: 'Existing paced client; created with interval/timeout/retries if omitted'}
+        interval: {type: number, required: false, default: 1.0, minimum: 1.0}
+        timeout: {type: number, required: false, default: 30.0, exclusiveMinimum: 0}
+        retries: {type: integer, required: false, default: 4, minimum: 0}
+        ratio: {type: integer, required: false, default: 4}
+        include_filter: {type: boolean, required: false, default: false}
+        include_st: {type: boolean, required: false, default: false}
+        include_motherboard: {type: boolean, required: false, default: false}
+        include_gem: {type: boolean, required: false, default: false}
+        include_tib: {type: boolean, required: false, default: false}
+        include_bjs: {type: boolean, required: false, default: false}
+      example: 'download_historical_stock_list(day="2026-11-27", start_time="09:25", end_time="09:30", sort_by="main-net", output_path="data/history_20261127.csv", interval=1.5)'
+      returnSchema: '#/components/schemas/HistoricalStockListDownload'
+servers:
+  - url: https://apphis.kaipanla.com/w1/api
+    description: Historical data endpoint
+paths:
+  /index.php:
+    post:
+      operationId: getHistoricalStockRanking
+      summary: Fetch one page of a date's interval ranking list
+      description: >-
+        service form request c=HisStockRanking and a=HisRankingInfo_W8. Date,
+        RStart, REnd, index, and st select the trading day, intraday interval,
+        and page. The maximum page size used by the service is 2000.
+      tags: [Historical stock list]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/HistoricalStockRankingRequest'
+            example:
+              c: HisStockRanking
+              a: HisRankingInfo_W8
+              Type: '1'
+              Ratio: '4'
+              Order: '1'
+              Filter: '0'
+              Isst: '0'
+              index: '0'
+              st: '100'
+              Date: '20261127'
+              FilterMotherboard: '0'
+              FilterGem: '0'
+              FilterTIB: '0'
+              FilterBJS: '0'
+              RStart: '0925'
+              REnd: '0930'
+              UserID: '0'
+              Token: '0'
+      responses:
+        '200':
+          description: Page containing raw positional rows and total count
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RawHistoricalRankingResponse'
+components:
+  schemas:
+    HistoricalStockRankingRequest:
+      type: object
+      required: [c, a, Type, Ratio, Order, index, st, Date, RStart, REnd]
+      properties:
+        c: {const: HisStockRanking}
+        a: {const: HisRankingInfo_W8}
+        Type: {type: string, enum: ['1', '2', '3', '8'], description: 'Observed service sort codes: main net, 2-minute turnover, main buy, interval turnover'}
+        Ratio: {type: string, default: '4'}
+        Order: {type: string, enum: ['0', '1'], description: '0 ascending, 1 descending'}
+        Filter: {type: string, enum: ['0', '1']}
+        Isst: {type: string, enum: ['0', '1']}
+        index: {type: string, pattern: '^\d+$', description: 'Zero-based page offset'}
+        st: {type: string, pattern: '^([1-9]\d{0,2}|1\d{3}|2000)$', description: 'Page size, at most 2000'}
+        Date: {type: string, pattern: '^\d{8}$', example: '20261127'}
+        RStart: {type: string, pattern: '^\d{4}$', example: '0925'}
+        REnd: {type: string, pattern: '^\d{4}$', example: '0930'}
+        FilterMotherboard: {type: string, enum: ['0', '1']}
+        FilterGem: {type: string, enum: ['0', '1']}
+        FilterTIB: {type: string, enum: ['0', '1']}
+        FilterBJS: {type: string, enum: ['0', '1']}
+        UserID: {type: string, default: '0'}
+        Token: {type: string, default: '0'}
+        DeviceID: {type: string}
+        apiv: {type: string, default: w49}
+        PhoneOSNew: {type: string, default: '1'}
+        VerSion: {type: string, default: 6.4.20.1}
+        Red: {type: string, default: '0'}
+    RawHistoricalRankingResponse:
+      type: object
+      required: [errcode, Count, list]
+      properties:
+        errcode: {oneOf: [{type: integer}, {type: string}]}
+        errmsg: {type: string}
+        Count: {type: integer, description: 'Server total for selected day and filters'}
+        list:
+          type: array
+          items:
+            type: array
+            description: 'Positional row; important fields: 0 code, 1 name, 4 plate, 7 interval turnover, 11 main buy, 12 main sell, 13 main net, 55 two-minute turnover'
+            items: {}
+    HistoricalStockListPage:
+      type: object
+      required: [交易日, 区间开始时间, 区间结束时间, 服务端总数, 本页数量, rows]
+      properties:
+        schema_version: {type: string, example: '1.9'}
+        endpoint: {const: 'HisStockRanking/HisRankingInfo_W8'}
+        交易日: {type: string, example: '2026-11-27'}
+        区间开始时间: {type: string, example: '09:25'}
+        区间结束时间: {type: string, example: '09:30'}
+        排序字段: {type: string}
+        排序方向: {type: string, enum: [升序, 降序]}
+        起始位置: {type: integer}
+        服务端总数: {type: integer}
+        本页数量: {type: integer}
+        rows:
+          type: array
+          items: {$ref: '#/components/schemas/HistoricalStockListRow'}
+        raw: {$ref: '#/components/schemas/RawHistoricalRankingResponse', description: 'Present only when include_raw=true'}
+    HistoricalStockListDownload:
+      type: object
+      required: [交易日, 区间开始时间, 区间结束时间, 服务端总数, 下载数量, 页数, 是否完整, rows]
+      properties:
+        schema_version: {type: string, example: '1.9'}
+        endpoint: {const: 'HisStockRanking/HisRankingInfo_W8'}
+        交易日: {type: string}
+        区间开始时间: {type: string}
+        区间结束时间: {type: string}
+        排序字段: {type: string}
+        排序方向: {type: string, enum: [升序, 降序]}
+        服务端总数: {type: integer}
+        下载数量: {type: integer}
+        页数: {type: integer}
+        是否完整: {type: boolean}
+        请求数: {type: integer}
+        请求间隔秒: {type: number}
+        竞价字段说明: {type: string}
+        rows:
+          type: array
+          items: {$ref: '#/components/schemas/HistoricalStockListRow'}
+        CSV文件: {type: string}
+        清单文件: {type: string, description: 'Sidecar JSON manifest written next to CSV'}
+        CSV字段: {type: array, items: {type: string}}
+    HistoricalStockListRow:
+      type: object
+      required: [交易日, 名次, 个股代码, 个股名称, 区间成交额原始值, 区间主力净额原始值]
+      properties:
+        交易日: {type: string}
+        名次: {type: string}
+        区间开始时间: {type: string}
+        区间结束时间: {type: string}
+        个股代码: {type: string}
+        个股名称: {type: string}
+        所属板块: {type: string}
+        区间涨幅原始值: {type: string}
+        区间成交额原始值: {type: string, description: 'Raw API field 7'}
+        2分钟成交额原始值: {type: string, description: 'Raw API field 55'}
+        主力买入原始值: {type: string, description: 'Raw API field 11'}
+        主力卖出原始值: {type: string, description: 'Raw API field 12'}
+        区间主力净额原始值: {type: string, description: 'Raw API field 13'}
+        竞价金额原始值: {type: string, description: 'Only populated for 09:25–09:30; alias of interval turnover'}
+        竞价净额原始值: {type: string, description: 'Only populated for 09:25–09:30; alias of interval main net'}
+

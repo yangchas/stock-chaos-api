@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "unique_stock_target": 500,
+  "startup_stagger_seconds": 1.5,
+  "views": [
+    {
+      "id": "auction_amount",
+      "name": "竞价金额前100",
+      "quota_type": 23,
+      "metric_name": "竞价金额",
+      "array_position": 35,
+      "sort_type": 1,
+      "start": 0,
+      "count": 100,
+      "filters": {"limit_type": 0, "cx_type": 0, "st_type": 0, "zb_type": 0, "cyb_type": 0, "kcb_type": 0, "bjs_type": 1, "index_type": ""},
+      "source_asset": "PlateBidDynamicQuota"
+    },
+    {
+      "id": "main_net_amount",
+      "name": "主力净额前100",
+      "quota_type": 1,
+      "metric_name": "主力净额",
+      "array_position": 9,
+      "sort_type": 1,
+      "start": 0,
+      "count": 100,
+      "filters": {"limit_type": 0, "cx_type": 0, "st_type": 0, "zb_type": 0, "cyb_type": 0, "kcb_type": 0, "bjs_type": 1, "index_type": ""},
+      "source_asset": "DefaultDynamicQuota"
+    },
+    {
+      "id": "turnover_2m",
+      "name": "2分钟成交额前50",
+      "quota_type": 41,
+      "metric_name": "2分钟成交额",
+      "array_position": 55,
+      "sort_type": 1,
+      "start": 0,
+      "count": 50,
+      "filters": {"limit_type": 0, "cx_type": 0, "st_type": 0, "zb_type": 0, "cyb_type": 0, "kcb_type": 0, "bjs_type": 1, "index_type": ""},
+      "source_asset": "DefaultDynamicQuota"
+    },
+    {
+      "id": "turnover_total",
+      "name": "成交额前100",
+      "quota_type": 8,
+      "metric_name": "成交额",
+      "array_position": 3,
+      "sort_type": 1,
+      "start": 0,
+      "count": 100,
+      "filters": {"limit_type": 0, "cx_type": 0, "st_type": 0, "zb_type": 0, "cyb_type": 0, "kcb_type": 0, "bjs_type": 1, "index_type": ""},
+      "source_asset": "DefaultDynamicQuota"
+    }
+  ]
+}

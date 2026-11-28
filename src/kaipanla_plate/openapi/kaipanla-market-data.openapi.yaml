@@ -1,0 +1,245 @@
+openapi: 3.1.0
+info:
+  title: Market Data HTTP API
+  version: 0.7.0
+  description: >-
+    HTTP form requests for market, plate, and stock data. The response schema
+    preserves action-specific JSON fields.
+servers:
+  - url: https://{apiHost}.kaipanla.com
+    description: HTTP endpoint selected for the data family.
+    variables:
+      apiHost:
+        default: apphq
+        enum:
+          - apphq
+          - apphis
+          - applhb
+paths:
+  /w1/api/index.php:
+    post:
+      operationId: postApkMarketDataAction
+      summary: Request one service data action
+      description: >-
+        Requests are selected by the c and a form fields. The Python package
+        selects apphq, apphis, or applhb for each method, applies its shared
+        minimum one-second request pacing, and returns the raw JSON mapping.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ApkActionRequest'
+            examples:
+              boardRanking:
+                summary: Current board ranking
+                value:
+                  c: ZhiShuRanking
+                  a: RealRankingInfo
+                  Type: '1'
+                  ZSType: '7'
+                  Index: '0'
+                  st: '30'
+                  Order: '1'
+                  UserID: '0'
+                  Token: '0'
+              historicalPlateMembers:
+                summary: Historical member page for one board
+                value:
+                  c: ZhiShuRanking
+                  a: ZhiShuStockList_W8
+                  PlateID: '801218'
+                  Type: '6'
+                  Date: '2026-11-27'
+                  Index: '0'
+                  st: '30'
+                  UserID: '0'
+                  Token: '0'
+              historicalStockDde:
+                summary: Historical DDE page for one stock
+                value:
+                  c: StockLineData
+                  a: GetDaDanKLine2New
+                  StockID: '600000'
+                  Type: d
+                  Index: '0'
+                  st: '50'
+                  UserID: '0'
+                  Token: '0'
+              historicalStockInterval:
+                summary: Historical main-net ranking for the opening auction interval
+                value:
+                  c: HisStockRanking
+                  a: HisRankingInfo_W8
+                  Date: '20261127'
+                  RStart: '0925'
+                  REnd: '0930'
+                  Type: '1'
+                  Ratio: '4'
+                  Isst: '0'
+                  index: '0'
+                  st: '5'
+                  UserID: '0'
+                  Token: '0'
+              historicalLadder:
+                summary: One historical ladder category page
+                value:
+                  c: HisHomeDingPan
+                  a: HisDaBanList
+                  Day: '2026-11-27'
+                  PidType: '8'
+                  Type: '18'
+                  Index: '0'
+                  st: '20'
+                  Order: '1'
+                  UserID: '0'
+                  Token: '0'
+      responses:
+        '200':
+          description: Raw JSON response from the selected service endpoint.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RawApiResponse'
+              examples:
+                successfulPage:
+                  summary: Example response envelope; endpoint fields vary
+                  value:
+                    errcode: '0'
+                    Count: 1
+                    list: []
+                applicationError:
+                  summary: Example application-level error
+                  value:
+                    errcode: '1020'
+                    errmsg: Request unavailable
+      x-api-actions:
+        - {host: apphq, c: ZhiShuRanking, a: RealRankingInfo, methods: [get_plate_ranking]}
+        - {host: apphis, c: ZhiShuRanking, a: RealRankingInfo, methods: [get_historical_plate_ranking]}
+        - {host: apphq, c: ZhiShuRanking, a: SonPlate_Info, methods: [get_sub_plates]}
+        - {host: apphis, c: ZhiShuRanking, a: ZhiShuStockList_W8, methods: [get_historical_board_members]}
+        - {host: apphq, c: ZhiShuL2Data, a: GetTrendIncremental, methods: [get_plate_minute_data]}
+        - {host: apphq, c: ZhiShuL2Data, a: GetVolTurIncremental, methods: [get_plate_minute_data]}
+        - {host: apphq, c: StockLineData, a: GetKLineTodayDaDanNew, methods: [get_stock_dde]}
+        - {host: apphis, c: StockLineData, a: GetDaDanKLine2New, methods: [get_stock_dde]}
+        - {host: apphq, c: StockLineData, a: GetKLineZhangTing, methods: [get_stock_limit_reason]}
+        - {host: apphis, c: HisLimitResumption, a: GetDayZhangTing, methods: [get_stock_limit_reason]}
+        - {host: apphq, c: StockL2Data, a: GetZhangTingGene, methods: [get_stock_limit_gene]}
+        - {host: apphq, c: HomeDingPan, a: DailyLimitIndex, methods: [get_limit_board_stats]}
+        - {host: apphis, c: HisHomeDingPan, a: DailyLimitIndex, methods: [get_limit_board_stats]}
+        - {host: apphq, c: HomeDingPan, a: DailyLimitPerformance, methods: [get_limit_board_list]}
+        - {host: apphq, c: HomeDingPan, a: DailyLimitPerformance2, methods: [get_limit_board_list]}
+        - {host: apphis, c: HisHomeDingPan, a: DailyLimitPerformance, methods: [get_limit_board_list]}
+        - {host: apphis, c: HisHomeDingPan, a: DailyLimitPerformance2, methods: [get_limit_board_list]}
+        - {host: apphis, c: HisHomeDingPan, a: HisDaBanList, methods: [get_historical_ladder_list]}
+        - {host: apphq, c: HomeDingPan, a: MarketCapacityKLine, methods: [get_market_volume]}
+        - {host: apphis, c: HisHomeDingPan, a: MarketCapacityKLine, methods: [get_market_volume]}
+        - {host: apphis, c: HisHomeDingPan, a: GetNum, methods: [get_market_open_stats]}
+        - {host: apphis, c: HisHomeDingPan, a: HisZhangFuDetail, methods: [get_historical_market_stock_counts]}
+        - {host: apphis, c: HisHomeDingPan, a: WeightPerformance, methods: [get_historical_market_weight_performance]}
+        - {host: apphis, c: StockLineData, a: GetInterviewsByDateStock, methods: [get_historical_market_interval_ranking]}
+        - {host: apphis, c: StockLineData, a: GetInterviewsByDateZS, methods: [get_historical_market_interval_ranking]}
+        - {host: apphis, c: HisStockRanking, a: HisRankingInfo_W8, methods: [get_historical_stock_ranking_page]}
+        - {host: applhb, c: LongHuBang, a: UpdateList, methods: [get_dragon_tiger_list]}
+        - {host: applhb, c: Index, a: NewGetList, methods: [get_historical_dragon_tiger_list]}
+        - {host: applhb, c: Stock, a: GetNewOneStockInfo, methods: [get_dragon_tiger_stock]}
+        - {host: applhb, c: Comments, a: Get, methods: [get_dragon_tiger_comments]}
+        - {host: applhb, c: UserSelectStock, a: GetAllUserSelStock, methods: [get_self_stock]}
+components:
+  schemas:
+    ApkActionRequest:
+      type: object
+      required: [c, a]
+      properties:
+        c:
+          type: string
+          description: service controller/action group.
+          examples: [ZhiShuRanking]
+        a:
+          type: string
+          description: service action name.
+          examples: [RealRankingInfo]
+        UserID:
+          type: string
+          description: Guest defaults to '0'; account methods may use the caller's ID.
+        Token:
+          type: string
+          description: Guest defaults to '0'; never place a real token in a shared spec.
+        DeviceID:
+          type: string
+          description: Generated once by the shared KaipanlaClient.
+        apiv:
+          type: string
+          examples: [w49]
+        PhoneOSNew:
+          type: string
+          examples: ['1']
+        VerSion:
+          type: string
+          examples: ['6.4.20.1']
+        Red:
+          type: string
+          examples: ['0']
+        StockID:
+          type: string
+        PlateID:
+          type: string
+        Day:
+          type: string
+          format: date
+        Date:
+          type: string
+          description: Action-specific; ranking actions may use YYYY-MM-DD or YYYYMMDD.
+        Index:
+          type: string
+          description: Zero-based page start/index as expected by the service action.
+        st:
+          type: string
+          description: Page size for paged actions.
+        Type:
+          type: string
+          description: Action-specific service selector; meaning depends on c/a.
+        ZSType:
+          type: string
+          description: Board-ranking subtype selector.
+        Order:
+          type: string
+          description: Action-specific order selector.
+        DStart:
+          type: string
+          format: date
+        DEnd:
+          type: string
+          format: date
+        RStart:
+          type: string
+          description: Optional intraday range start accepted by ranking actions.
+        REnd:
+          type: string
+          description: Optional intraday range end accepted by ranking actions.
+      additionalProperties:
+        type: string
+      description: >-
+        Form fields are serialized as strings by the service client. Other fields
+        are action-specific; see KaipanlaMarketDataClient and the API guide.
+    RawApiResponse:
+      type: object
+      properties:
+        errcode:
+          oneOf:
+            - type: string
+            - type: integer
+        errmsg:
+          type: string
+        Count:
+          oneOf:
+            - type: string
+            - type: integer
+        list:
+          type: array
+          items: {}
+      additionalProperties: true
+      description: >-
+        Raw per-action response. The API may return positional arrays or
+        action-specific objects; no common item schema is asserted.
+

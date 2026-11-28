@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "startup_stagger_seconds": 1.5,
+  "views": [
+    {"command_id": 2120, "pid_type": 1, "name": "今日首板涨停", "order_type": 4, "sort_type": 0},
+    {"command_id": 2121, "pid_type": 1, "name": "今日首板破板", "order_type": 4, "sort_type": 0},
+    {"command_id": 2120, "pid_type": 2, "name": "今日二板涨停", "order_type": 4, "sort_type": 0},
+    {"command_id": 2121, "pid_type": 2, "name": "今日二板破板", "order_type": 4, "sort_type": 0},
+    {"command_id": 2120, "pid_type": 3, "name": "今日三板涨停", "order_type": 4, "sort_type": 0},
+    {"command_id": 2121, "pid_type": 3, "name": "今日三板破板", "order_type": 4, "sort_type": 0},
+    {"command_id": 2120, "pid_type": 4, "name": "今日四板涨停", "order_type": 4, "sort_type": 0},
+    {"command_id": 2121, "pid_type": 4, "name": "今日四板破板", "order_type": 4, "sort_type": 0},
+    {"command_id": 2120, "pid_type": 5, "name": "今日更高板涨停", "order_type": 4, "sort_type": 0},
+    {"command_id": 2121, "pid_type": 5, "name": "今日更高板破板", "order_type": 4, "sort_type": 0}
+  ]
+}

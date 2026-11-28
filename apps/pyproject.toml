@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kaipanla-feed-file-app"
+version = "0.1.0"
+description = "File publisher application for Kaipanla subscription feeds"
+requires-python = ">=3.10"
+dependencies = ["kaipanla-plate-data>=0.3.0"]
+
+[project.scripts]
+kaipanla-collector = "collector:main"
+
+[tool.setuptools]
+py-modules = ["collector", "file_publisher"]

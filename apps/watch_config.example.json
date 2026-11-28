@@ -1,0 +1,140 @@
+{
+  "schema_version": "1.0",
+  "max_active_feeds": 16,
+  "max_total_rows": 500,
+  "startup_stagger_seconds": 1.5,
+  "subscriptions": [
+    {
+      "feed_type": "realtime_stocks",
+      "name": "竞价金额前100",
+      "params": {
+        "quota_type": 23,
+        "sort_type": 1,
+        "start": 0,
+        "count": 100,
+        "limit_type": 0,
+        "cx_type": 0,
+        "st_type": 0,
+        "zb_type": 0,
+        "cyb_type": 0,
+        "kcb_type": 0,
+        "bjs_type": 1,
+        "index_type": ""
+      }
+    },
+    {
+      "feed_type": "realtime_stocks",
+      "name": "主力净额前100",
+      "params": {
+        "quota_type": 1,
+        "sort_type": 1,
+        "start": 0,
+        "count": 100,
+        "limit_type": 0,
+        "cx_type": 0,
+        "st_type": 0,
+        "zb_type": 0,
+        "cyb_type": 0,
+        "kcb_type": 0,
+        "bjs_type": 1,
+        "index_type": ""
+      }
+    },
+    {
+      "feed_type": "realtime_stocks",
+      "name": "2分钟成交额前50",
+      "params": {
+        "quota_type": 41,
+        "sort_type": 1,
+        "start": 0,
+        "count": 50,
+        "limit_type": 0,
+        "cx_type": 0,
+        "st_type": 0,
+        "zb_type": 0,
+        "cyb_type": 0,
+        "kcb_type": 0,
+        "bjs_type": 1,
+        "index_type": ""
+      }
+    },
+    {
+      "feed_type": "realtime_stocks",
+      "name": "成交额前100",
+      "params": {
+        "quota_type": 8,
+        "sort_type": 1,
+        "start": 0,
+        "count": 100,
+        "limit_type": 0,
+        "cx_type": 0,
+        "st_type": 0,
+        "zb_type": 0,
+        "cyb_type": 0,
+        "kcb_type": 0,
+        "bjs_type": 1,
+        "index_type": ""
+      }
+    },
+    {
+      "feed_type": "auction",
+      "name": "打板竞价涨停委买额前100",
+      "params": {
+        "order_type": 18,
+        "sort_type": 1,
+        "start": 0,
+        "count": 100
+      }
+    },
+    {
+      "feed_type": "limit_up_ladder",
+      "name": "今日首板涨停",
+      "params": {"command_id": 2120, "pid_type": 1, "order_type": 4, "sort_type": 0}
+    },
+    {
+      "feed_type": "limit_up_ladder",
+      "name": "今日首板破板",
+      "params": {"command_id": 2121, "pid_type": 1, "order_type": 4, "sort_type": 0}
+    },
+    {
+      "feed_type": "limit_up_ladder",
+      "name": "今日二板涨停",
+      "params": {"command_id": 2120, "pid_type": 2, "order_type": 4, "sort_type": 0}
+    },
+    {
+      "feed_type": "limit_up_ladder",
+      "name": "今日二板破板",
+      "params": {"command_id": 2121, "pid_type": 2, "order_type": 4, "sort_type": 0}
+    },
+    {
+      "feed_type": "limit_up_ladder",
+      "name": "今日三板涨停",
+      "params": {"command_id": 2120, "pid_type": 3, "order_type": 4, "sort_type": 0}
+    },
+    {
+      "feed_type": "limit_up_ladder",
+      "name": "今日三板破板",
+      "params": {"command_id": 2121, "pid_type": 3, "order_type": 4, "sort_type": 0}
+    },
+    {
+      "feed_type": "limit_up_ladder",
+      "name": "今日四板涨停",
+      "params": {"command_id": 2120, "pid_type": 4, "order_type": 4, "sort_type": 0}
+    },
+    {
+      "feed_type": "limit_up_ladder",
+      "name": "今日四板破板",
+      "params": {"command_id": 2121, "pid_type": 4, "order_type": 4, "sort_type": 0}
+    },
+    {
+      "feed_type": "limit_up_ladder",
+      "name": "今日更高板涨停",
+      "params": {"command_id": 2120, "pid_type": 5, "order_type": 4, "sort_type": 0}
+    },
+    {
+      "feed_type": "limit_up_ladder",
+      "name": "今日更高板破板",
+      "params": {"command_id": 2121, "pid_type": 5, "order_type": 4, "sort_type": 0}
+    }
+  ]
+}

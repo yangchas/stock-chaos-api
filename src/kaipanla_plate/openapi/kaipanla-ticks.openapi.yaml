@@ -1,0 +1,468 @@
+openapi: 3.1.0
+info:
+  title: Stock Tick API
+  version: 1.0.0
+  summary: Historical and current stock transaction detail requests
+  description: >-
+    Describes the HTTP operations StockL2History/GetStockFenBi2 and
+    StockL2Data/GetStockFenBi2. Historical requests select a day and return
+    that day's full response; time-range filtering is applied locally.
+    A Python client can filter returned rows locally. Current requests fetch a
+    page over HTTP and are not a push subscription.
+  x-python-functions:
+    KaipanlaClient:
+      parameters:
+        interval: {type: number, required: false, default: 1.0, minimum: 1.0, description: 'Minimum seconds between HTTP request starts'}
+        timeout: {type: number, required: false, default: 30.0, minimum: 0.0}
+        retries: {type: integer, required: false, default: 4, minimum: 0}
+        device_id: {type: string, required: false, description: 'Client-generated ID; generated if omitted'}
+      example: 'KaipanlaClient(interval=1.0, timeout=30.0, retries=4)'
+      returns: 'KaipanlaClient instance'
+    fetch_historical_stock_ticks:
+      parameters:
+        client: {type: object, required: true, description: 'Configured KaipanlaClient instance'}
+        stock_id: {type: string, required: true, example: '600000'}
+        day: {type: string, required: true, format: YYYYMMDD, examples: ['20251128', '20260528']}
+        start_time: {type: string, required: false, format: 'HH:MM[:SS] or HHMM[SS]', inclusive: true}
+        end_time: {type: string, required: false, format: 'HH:MM[:SS] or HHMM[SS]', exclusive: true}
+      example: 'fetch_historical_stock_ticks(client, "600000", "20261127", start_time="09:15", end_time="09:45")'
+      returnSchema: '#/components/schemas/NormalizedTickResult'
+    fetch_stock_tick_page:
+      parameters:
+        client: {type: object, required: true, description: 'Configured KaipanlaClient instance'}
+        stock_id: {type: string, required: true, example: '600000'}
+        index: {type: integer, required: false, default: -1, description: '-1 sends initial-page form; other values send Index and Type'}
+        count: {type: integer, required: false, default: 25}
+        tick_type: {type: integer, required: false, default: 0, description: 'Sent only when index is not -1'}
+      example: 'fetch_stock_tick_page(client, "600000", index=25, count=25, tick_type=2)'
+      returnSchema: '#/components/schemas/NormalizedTickResult'
+    normalize_stock_tick_payload:
+      parameters:
+        payload: {type: object, required: true, description: 'Raw response object with fb array'}
+        stock_id: {type: string, required: true}
+        day: {type: string, required: false, format: YYYYMMDD}
+        start_time: {type: string, required: false, format: 'HH:MM[:SS] or HHMM[SS]', inclusive: true}
+        end_time: {type: string, required: false, format: 'HH:MM[:SS] or HHMM[SS]', exclusive: true}
+      example: 'normalize_stock_tick_payload(raw_payload, "600000", day="20261127", start_time="09:15", end_time="09:45")'
+      returnSchema: '#/components/schemas/NormalizedTickResult'
+    download_historical_stock_ticks:
+      parameters:
+        client: {type: object, required: true, description: 'Configured KaipanlaClient instance'}
+        stock_id: {type: string, required: true, example: '600000'}
+        day: {type: string, required: true, format: YYYYMMDD, example: '20261127'}
+        output_dir: {type: string, required: true, example: 'data/ticks/600000/20261127'}
+        start_time: {type: string, required: false, format: 'HH:MM[:SS] or HHMM[SS]', inclusive: true}
+        end_time: {type: string, required: false, format: 'HH:MM[:SS] or HHMM[SS]', exclusive: true}
+      example: 'download_historical_stock_ticks(client, "600000", "20261127", "data/ticks/600000/20261127", start_time="09:15", end_time="09:45")'
+      returnSchema: '#/components/schemas/DownloadManifest'
+    KaipanlaClient.fetch_historical_stock_tick_payload:
+      parameters:
+        stock_id: {type: string, required: true}
+        day: {type: string, required: true, format: YYYYMMDD}
+      example: 'client.fetch_historical_stock_tick_payload("600000", "20261127")'
+      returnSchema: '#/components/schemas/FenBi2Response'
+    KaipanlaClient.fetch_stock_tick_page_payload:
+      parameters:
+        stock_id: {type: string, required: true}
+        index: {type: integer, required: false, default: -1}
+        count: {type: integer, required: false, default: 25}
+        tick_type: {type: integer, required: false, default: 0}
+      example: 'client.fetch_stock_tick_page_payload("600000", index=25, count=25, tick_type=2)'
+      returnSchema: '#/components/schemas/FenBi2Response'
+servers:
+  - url: https://apphis.kaipanla.com/w1/api
+    description: Historical data endpoint; use with StockL2History requests
+  - url: https://apphq.kaipanla.com/w1/api
+    description: Current quote endpoint; use with StockL2Data requests
+paths:
+  /index.php:
+    post:
+      operationId: getStockFenBi2
+      summary: Fetch historical stock ticks or one current tick page
+      description: >-
+        Select the server according to the request c field. Historical calls
+        use the apphis server with c=StockL2History and Day. Current page calls
+        use apphq with c=StockL2Data and st; indexed pages also send Index and
+        Type. The service's historical request has no server-side intraday range
+        parameters.
+      tags:
+        - Stock ticks
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/HistoricalTickRequest'
+                - $ref: '#/components/schemas/CurrentInitialTickPageRequest'
+                - $ref: '#/components/schemas/CurrentIndexedTickPageRequest'
+            examples:
+              historical:
+                summary: Full-day history for one stock
+                value:
+                  c: StockL2History
+                  a: GetStockFenBi2
+                  StockID: '600000'
+                  Day: '20261127'
+                  DeviceID: 'client-generated-device-id'
+                  apiv: w49
+                  PhoneOSNew: '1'
+                  VerSion: 6.4.20.1
+                  Red: '0'
+                  UserID: '0'
+                  Token: '0'
+              oneYearCoverageSample:
+                summary: Coverage probe date about one year before 2026-11-28
+                value:
+                  c: StockL2History
+                  a: GetStockFenBi2
+                  StockID: '600000'
+                  Day: '20251128'
+                  DeviceID: 'client-generated-device-id'
+                  apiv: w49
+                  PhoneOSNew: '1'
+                  VerSion: 6.4.20.1
+                  Red: '0'
+                  UserID: '0'
+                  Token: '0'
+              halfYearCoverageSample:
+                summary: Coverage probe date about half a year before 2026-11-28
+                value:
+                  c: StockL2History
+                  a: GetStockFenBi2
+                  StockID: '600000'
+                  Day: '20260528'
+                  DeviceID: 'client-generated-device-id'
+                  apiv: w49
+                  PhoneOSNew: '1'
+                  VerSion: 6.4.20.1
+                  Red: '0'
+                  UserID: '0'
+                  Token: '0'
+              currentInitialPage:
+                summary: Current first page (service Index=-1 form)
+                value:
+                  c: StockL2Data
+                  a: GetStockFenBi2
+                  StockID: '600000'
+                  st: '25'
+                  DeviceID: 'client-generated-device-id'
+                  apiv: w49
+                  PhoneOSNew: '1'
+                  VerSion: 6.4.20.1
+                  Red: '0'
+                  UserID: '0'
+                  Token: '0'
+              currentIndexedPage:
+                summary: Current indexed page
+                value:
+                  c: StockL2Data
+                  a: GetStockFenBi2
+                  StockID: '600000'
+                  Index: '25'
+                  st: '25'
+                  Type: '2'
+                  DeviceID: 'client-generated-device-id'
+                  apiv: w49
+                  PhoneOSNew: '1'
+                  VerSion: 6.4.20.1
+                  Red: '0'
+                  UserID: '0'
+                  Token: '0'
+      responses:
+        '200':
+          description: JSON application response; non-zero errcode indicates an application error
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/FenBi2Response'
+                  - $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                success:
+                  summary: Tick-detail response with two rows
+                  value:
+                    errcode: '0'
+                    Day: '20261127'
+                    Count: 2
+                    total: 2
+                    ttag: 0
+                    fb:
+                      - ['09:15:01', 10.6, 0, 346, 0, 3, 0, 366760]
+                      - ['09:15:02', 10.61, 1, 120, 0, 1, 0, 127320]
+                applicationError:
+                  summary: Application-level failure returned in JSON
+                  value:
+                    errcode: '1020'
+                    errmsg: Request unavailable
+                    fb: []
+        default:
+          description: HTTP or transport-level error
+components:
+  schemas:
+    ClientFields:
+      type: object
+      properties:
+        DeviceID:
+          type: string
+          description: Client-generated device identifier.
+        apiv:
+          type: string
+          description: service API version field.
+        PhoneOSNew:
+          type: string
+          description: service client platform marker.
+        VerSion:
+          type: string
+          description: service client version field; spelling follows the wire protocol.
+        Red:
+          type: string
+          description: service request flag.
+        UserID:
+          type: string
+          description: service account identifier; guest requests use 0.
+        Token:
+          type: string
+          description: service account token; guest requests use 0.
+      required: [DeviceID, apiv, PhoneOSNew, VerSion, Red, UserID, Token]
+    HistoricalTickRequest:
+      allOf:
+        - $ref: '#/components/schemas/ClientFields'
+        - type: object
+          required: [c, a, StockID, Day]
+          properties:
+            c:
+              const: StockL2History
+            a:
+              const: GetStockFenBi2
+            StockID:
+              type: string
+              description: Kaipanla stock identifier, normally a six-digit code.
+              example: '600000'
+            Day:
+              type: string
+              pattern: '^[0-9]{8}$'
+              description: Required trading day in YYYYMMDD format; there is no implicit default date.
+              example: '20261127'
+              examples: ['20251128', '20260528']
+    CurrentInitialTickPageRequest:
+      allOf:
+        - $ref: '#/components/schemas/ClientFields'
+        - type: object
+          required: [c, a, StockID, st]
+          properties:
+            c:
+              const: StockL2Data
+            a:
+              const: GetStockFenBi2
+            StockID:
+              type: string
+            st:
+              type: string
+              pattern: '^[0-9]+$'
+              description: Requested page size.
+              example: '25'
+    CurrentIndexedTickPageRequest:
+      allOf:
+        - $ref: '#/components/schemas/ClientFields'
+        - type: object
+          required: [c, a, StockID, Index, st, Type]
+          properties:
+            c:
+              const: StockL2Data
+            a:
+              const: GetStockFenBi2
+            StockID:
+              type: string
+            Index:
+              type: string
+              pattern: '^-?[0-9]+$'
+              description: service paging value; passed through without reinterpretation.
+            st:
+              type: string
+              pattern: '^[0-9]+$'
+              description: Requested page size.
+            Type:
+              type: string
+              pattern: '^[0-9]+$'
+              description: service page type value; passed through without reinterpretation.
+    FenBi2Response:
+      type: object
+      required: [errcode, fb]
+      properties:
+        errcode:
+          type: string
+          description: 'Application status; "0" means success.'
+        Day:
+          type: [string, integer]
+          description: Trading day reported by the server, when present.
+        Count:
+          type: [integer, string]
+          description: Server-reported total number of detail rows.
+        total:
+          type: [integer, string]
+          description: Additional server count field, when present.
+        ttag:
+          type: [integer, string]
+          description: Server tag field, preserved from the response.
+        fb:
+          type: array
+          description: Raw service FenBi2 rows. Each item is a positional array.
+          items:
+            $ref: '#/components/schemas/FenBi2Row'
+    FenBi2Row:
+      type: array
+      minItems: 8
+      prefixItems:
+        - type: string
+          description: 'Position 0: transaction-detail time, typically HH:MM:SS.'
+        - type: [number, string]
+          description: 'Position 1: price in the service response raw unit.'
+        - type: [integer, string]
+          description: 'Position 2: price color code.'
+        - type: [integer, number, string]
+          description: 'Position 3: volume value as returned by the service.'
+        - description: 'Position 4: service raw field not interpreted by the displayed view.'
+        - type: [integer, string]
+          description: 'Position 5: volume color code.'
+        - description: 'Position 6: service raw field not interpreted by the displayed view.'
+        - type: [integer, number, string]
+          description: 'Position 7: amount value used by the service detail display.'
+      items: {}
+      example: ['09:15:01', 10.6, 0, 346, 0, 3, 0, 366760]
+    ApiErrorResponse:
+      type: object
+      required: [errcode]
+      properties:
+        errcode:
+          type: string
+          description: Non-zero application status.
+        errmsg:
+          type: string
+          description: Server error description, when present.
+        fb:
+          type: array
+          items:
+            $ref: '#/components/schemas/FenBi2Row'
+    NormalizedTickResult:
+      type: object
+      description: Return mapping from fetch_historical_stock_ticks, fetch_stock_tick_page, and normalize_stock_tick_payload.
+      required:
+        - stock_id
+        - day
+        - total_count
+        - received_count
+        - invalid_row_count
+        - filtered_count
+        - start_time_inclusive
+        - end_time_exclusive
+        - items
+      properties:
+        stock_id:
+          type: string
+        day:
+          type: string
+          description: YYYYMMDD; empty only when the current-page server response omits Day.
+        total_count:
+          type: integer
+          description: Server Count before any local time filtering.
+        received_count:
+          type: integer
+          description: Number of raw fb rows received.
+        invalid_row_count:
+          type: integer
+          description: Rows shorter than eight positions and therefore skipped during normalization.
+        filtered_count:
+          type: integer
+          description: Number of normalized items after local filtering.
+        start_time_inclusive:
+          type: [string, 'null']
+          description: Normalized HH:MM:SS inclusive filter start, or null.
+        end_time_exclusive:
+          type: [string, 'null']
+          description: Normalized HH:MM:SS exclusive filter end, or null.
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/NormalizedTickRow'
+    NormalizedTickRow:
+      type: object
+      required:
+        - 个股代码
+        - 交易日
+        - 时间
+        - 价格原始值
+        - 价格颜色代码
+        - 成交量原始值
+        - 原始字段4_JSON
+        - 成交量颜色代码
+        - 原始字段6_JSON
+        - 成交金额原始值
+        - 原始明细_JSON
+      properties:
+        个股代码:
+          type: string
+        交易日:
+          type: string
+        时间:
+          type: string
+        价格原始值: {}
+        价格颜色代码: {}
+        成交量原始值: {}
+        原始字段4_JSON:
+          type: string
+          description: JSON serialization of service raw position 4.
+        成交量颜色代码: {}
+        原始字段6_JSON:
+          type: string
+          description: JSON serialization of service raw position 6.
+        成交金额原始值: {}
+        原始明细_JSON:
+          type: string
+          description: JSON serialization of the complete raw fb row.
+    DownloadManifest:
+      type: object
+      description: Manifest returned by download_historical_stock_ticks.
+      required: [schema_version, source, generated_at, dataset, endpoint, request, counts, columns, files, request_count, request_interval_seconds]
+      properties:
+        schema_version:
+          type: string
+        source:
+          type: string
+        generated_at:
+          type: string
+          format: date-time
+        dataset:
+          const: historical_stock_ticks
+        endpoint:
+          type: string
+        request:
+          type: object
+          properties:
+            stock_id: {type: string}
+            day: {type: string}
+            start_time_inclusive: {type: [string, 'null']}
+            end_time_exclusive: {type: [string, 'null']}
+            time_filter_applied_by: {type: string, enum: [client, none]}
+        counts:
+          type: object
+          properties:
+            server_count: {type: integer}
+            received_rows: {type: integer}
+            invalid_rows_skipped: {type: integer}
+            exported_rows: {type: integer}
+        columns:
+          type: array
+          items: {type: string}
+        files:
+          type: object
+          properties:
+            csv: {type: string}
+            raw_json: {type: string}
+            manifest: {type: string}
+        request_count:
+          type: integer
+        request_interval_seconds:
+          type: number
+
