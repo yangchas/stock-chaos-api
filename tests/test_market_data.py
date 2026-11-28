@@ -167,6 +167,19 @@ class MarketDataTests(unittest.TestCase):
         self.api.get_self_stock()
         self.assertEqual(self.last_call()[1]["a"], "GetAllUserSelStock")
 
+    def test_key_monitoring_endpoints_use_current_and_history_hosts(self) -> None:
+        self.api.get_key_monitoring_stocks()
+        url, params = self.last_call()
+        self.assertEqual(url, HQ_URL)
+        self.assertEqual((params["c"], params["a"]),
+                         ("StockBidYiDong", "GetYDTP_ZDJK_Today"))
+
+        self.api.get_historical_key_monitoring_stocks("2026-11-27")
+        url, params = self.last_call()
+        self.assertEqual(url, HISTORY_URL)
+        self.assertEqual((params["c"], params["a"], params["Day"]),
+                         ("StockBidYiDong", "GetYDTP_ZDJK_His", "2026-11-27"))
+
     def test_account_parameters_are_explicitly_passed_to_all_compat_calls(self) -> None:
         api = KaipanlaMarketDataClient(self.transport, user_id="123", token="abc")
         api.get_plate_ranking()

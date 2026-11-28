@@ -19,6 +19,7 @@ python -m pip install -e apps
 | 板块目录与成分 | `KaipanlaClient.fetch_boards()`、`fetch_board_members()` | 板块代码/名称、层级及成分股列表 |
 | 个股筛选列表 | `realtime-stocks`、`realtime-watch` | 按筛选和排序条件变化的 Top 列表；同一股票可能出现在多个视图 |
 | 竞价与涨停梯队 | `auction-watch`、`limit-up-watch` | 竞价列表、涨停/未封板梯队和名次更新 |
+| 个股重点监控 | `get_key_monitoring_stocks()`、`get_historical_key_monitoring_stocks(target_date)` | 当前或指定日期的重点监控列表，保留 `Time`、`List`、`ttag` 等接口字段 |
 | 龙虎榜 | `get_dragon_tiger_list()`、`get_historical_dragon_tiger_list(target_date)` | 当前榜单；历史榜按交易日返回 `Time`、`Total` 和 `list` |
 | 单股行情详情 | `stock-detail` | 报价、板块、资金、五档、分时及 K 线数据 |
 | 历史区间个股列表 | `fetch_historical_stock_list_page()`、`auction-history` | 分页个股列表及成交、资金等区间指标 |
@@ -39,6 +40,8 @@ history = market.get_historical_stock(
     "2026-11-27", start_time="09:25", end_time="09:30", page_size=100
 )
 dragon_tiger = market.get_historical_dragon_tiger_list("2026-11-27")
+monitored_today = market.get_key_monitoring_stocks()
+monitored_history = market.get_historical_key_monitoring_stocks("2026-11-27")
 ```
 
 `fetch_boards()` 返回 `[{"板块代码": str, "板块名称": str}, ...]`。扩展 HTTP 方法返回 JSON 映射，错误码非零时抛出 `APIResponseError`。HTTP 请求开始间隔至少为 1 秒。
