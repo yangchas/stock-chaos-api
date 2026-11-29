@@ -167,6 +167,34 @@ class MarketDataTests(unittest.TestCase):
         self.api.get_self_stock()
         self.assertEqual(self.last_call()[1]["a"], "GetAllUserSelStock")
 
+    def test_historical_dragon_tiger_three_tab_summary(self) -> None:
+        self.api.get_historical_dragon_tiger_institutions("2026-11-27")
+        url, params = self.last_call()
+        self.assertEqual(url, LHB_URL)
+        self.assertEqual((params["c"], params["a"]),
+                         ("LongHuBang", "GetAgencyListV2"))
+        self.assertEqual((params["Time"], params["Index"], params["st"]),
+                         ("2026-11-27", "0", "500"))
+
+        self.api.get_historical_dragon_tiger_businesses(
+            "2026-11-27", page_size=50, page_index=2, business_type=2,
+        )
+        url, params = self.last_call()
+        self.assertEqual(url, LHB_URL)
+        self.assertEqual((params["c"], params["a"]),
+                         ("LongHuBang", "GetBusinessList"))
+        self.assertEqual((params["Time"], params["Index"], params["Type"], params["st"]),
+                         ("2026-11-27", "2", "2", "50"))
+
+        summary = self.api.get_historical_dragon_tiger_summary("20261127")
+        self.assertEqual(summary["date"], "2026-11-27")
+        self.assertEqual(set(summary), {"date", "stocks", "institutions", "business_seats"})
+        self.assertEqual(
+            [call[1]["a"] for call in self.transport.calls[-3:]],
+            ["GetStockList", "GetAgencyListV2", "GetBusinessList"],
+        )
+        self.assertEqual(self.transport.calls[-1][1]["st"], "500")
+
     def test_key_monitoring_endpoints_use_current_and_history_hosts(self) -> None:
         self.api.get_key_monitoring_stocks()
         url, params = self.last_call()

@@ -20,7 +20,7 @@ python -m pip install -e apps
 | 个股筛选列表 | `realtime-stocks`、`realtime-watch` | 按筛选和排序条件变化的 Top 列表；同一股票可能出现在多个视图 |
 | 竞价与涨停梯队 | `auction-watch`、`limit-up-watch` | 竞价列表、涨停/未封板梯队和名次更新 |
 | 个股重点监控 | `get_key_monitoring_stocks()`、`get_historical_key_monitoring_stocks(target_date)` | 当前或指定日期的重点监控列表，保留 `Time`、`List`、`ttag` 等接口字段 |
-| 龙虎榜 | `get_dragon_tiger_list()`、`get_historical_dragon_tiger_list(target_date)` | 当前榜单；历史榜按交易日返回 `Time`、`Total` 和 `list` |
+| 龙虎榜 | `get_historical_dragon_tiger_summary(target_date)` | 指定交易日的股票、机构、营业部席位三栏；也可单独调用各栏接口 |
 | 单股行情详情 | `stock-detail` | 报价、板块、资金、五档、分时及 K 线数据 |
 | 历史区间个股列表 | `fetch_historical_stock_list_page()`、`auction-history` | 分页个股列表及成交、资金等区间指标 |
 | 个股分笔 | `fetch_historical_stock_ticks()`、`fetch_stock_tick_page()` | 指定交易日的明细行；支持时间筛选和分页 |
@@ -40,13 +40,16 @@ history = market.get_historical_stock(
     "2026-11-27", start_time="09:25", end_time="09:30", page_size=100
 )
 dragon_tiger = market.get_historical_dragon_tiger_list("2026-11-27")
+dragon_tiger_day = market.get_historical_dragon_tiger_summary("2026-11-27")
 monitored_today = market.get_key_monitoring_stocks()
 monitored_history = market.get_historical_key_monitoring_stocks("2026-11-27")
 ```
 
 `fetch_boards()` 返回 `[{"板块代码": str, "板块名称": str}, ...]`。扩展 HTTP 方法返回 JSON 映射，错误码非零时抛出 `APIResponseError`。HTTP 请求开始间隔至少为 1 秒。
 
-历史龙虎榜方法的 `target_date` 接受 `YYYY-MM-DD`、`YYYYMMDD` 或 `date`/`datetime`；返回原始 JSON 映射，常用字段为 `Time`、`Total` 和 `list`，列表项保留接口字段，例如 `ID`、`Name`、`IncreaseAmount`、`BuyIn`、`JoinNum` 和 `Turnover`。
+历史龙虎榜方法的 `target_date` 接受 `YYYY-MM-DD`、`YYYYMMDD` 或 `date`/`datetime`。`get_historical_dragon_tiger_summary()` 返回 `date`、`stocks`、`institutions`、`business_seats` 四个字段；后三项保留对应接口的原始 JSON。股票栏通常为 `list`（如 `ID`、`Name`、`IncreaseAmount`、`BuyIn`、`JoinNum`、`Turnover`），机构栏为 `List`，营业部席位栏为 `list`（如 `ID`、`Name`、`Buy`、`Sell`、`JoinNum`）。营业部席位列表是当日席位汇总，不会自动关联到每只股票。
+
+需要单独读取时，可调用 `get_historical_dragon_tiger_list(target_date)`、`get_historical_dragon_tiger_institutions(target_date)` 或 `get_historical_dragon_tiger_businesses(target_date, page_size=100, page_index=0, business_type=1)`。席位接口返回中的字段由服务端决定；实测 2026-11-27 返回 219 条，`Index=0` 和 `Index=100` 得到相同列表，因此目前不能依赖该接口的分页参数切分结果。
 
 ## 实时订阅
 

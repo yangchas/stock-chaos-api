@@ -300,6 +300,57 @@ class KaipanlaMarketDataClient:
             "Index": "0", "st": "500",
         }, host="lhb")
 
+    def get_historical_dragon_tiger_institutions(
+        self,
+        target_date: str | date | datetime,
+    ) -> dict[str, Any]:
+        """Get the institution tab for one Dragon-Tiger trading date."""
+        return self._request("LongHuBang", "GetAgencyListV2", {
+            "Time": _date_string(target_date, "target_date"),
+            "Index": "0", "st": "500",
+        }, host="lhb")
+
+    def get_historical_dragon_tiger_businesses(
+        self,
+        target_date: str | date | datetime,
+        page_size: int = 100,
+        page_index: int = 0,
+        *,
+        business_type: int | str = 1,
+    ) -> dict[str, Any]:
+        """Get the business-seat tab for one Dragon-Tiger trading date."""
+        _integer(page_size, "page_size", minimum=1)
+        _integer(page_index, "page_index")
+        return self._request("LongHuBang", "GetBusinessList", {
+            "Time": _date_string(target_date, "target_date"),
+            "Index": str(page_index),
+            "Type": _selector(business_type, "business_type"),
+            "st": str(page_size),
+        }, host="lhb")
+
+    def get_historical_dragon_tiger_summary(
+        self,
+        target_date: str | date | datetime,
+        *,
+        business_type: int | str = 1,
+    ) -> dict[str, Any]:
+        """Get the three historical Dragon-Tiger tabs for one trading date.
+
+        The result keeps each endpoint's raw response envelope under ``stocks``,
+        ``institutions`` and ``business_seats``. The business-seat list is the
+        date-level seat ranking returned by the service; it is not joined to
+        individual stock rows.
+        """
+        day = _date_string(target_date, "target_date")
+        return {
+            "date": day,
+            "stocks": self.get_historical_dragon_tiger_list(day),
+            "institutions": self.get_historical_dragon_tiger_institutions(day),
+            "business_seats": self.get_historical_dragon_tiger_businesses(
+                day, page_size=500, business_type=business_type,
+            ),
+        }
+
     def get_dragon_tiger_stock(
         self,
         stock_code: str,

@@ -168,6 +168,11 @@ paths:
         - {host: apphis, c: HisStockRanking, a: HisRankingInfo_W8, methods: [get_historical_stock_ranking_page]}
         - {host: applhb, c: LongHuBang, a: UpdateList, methods: [get_dragon_tiger_list]}
         - {host: applhb, c: LongHuBang, a: GetStockList, methods: [get_historical_dragon_tiger_list]}
+        - {host: applhb, c: LongHuBang, a: GetAgencyListV2, methods: [get_historical_dragon_tiger_institutions]}
+        - {host: applhb, c: LongHuBang, a: GetBusinessList, methods: [get_historical_dragon_tiger_businesses]}
+        - {host: applhb, c: LongHuBang, a: GetStockList, methods: [get_historical_dragon_tiger_summary]}
+        - {host: applhb, c: LongHuBang, a: GetAgencyListV2, methods: [get_historical_dragon_tiger_summary]}
+        - {host: applhb, c: LongHuBang, a: GetBusinessList, methods: [get_historical_dragon_tiger_summary]}
         - {host: apphq, c: StockBidYiDong, a: GetYDTP_ZDJK_Today, methods: [get_key_monitoring_stocks]}
         - {host: apphis, c: StockBidYiDong, a: GetYDTP_ZDJK_His, methods: [get_historical_key_monitoring_stocks]}
         - {host: applhb, c: Stock, a: GetNewOneStockInfo, methods: [get_dragon_tiger_stock]}
