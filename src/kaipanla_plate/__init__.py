@@ -1,5 +1,7 @@
 """Kaipanla board data and APK-derived stock quote tools."""
 
+from . import auth, socket_proto
+from .auth import AuthSignHarness, create_auth_harness
 from .client import APIResponseError, KaipanlaClient
 from .market_data import KaipanlaMarketDataClient
 from .challenge import (
@@ -29,11 +31,15 @@ from .ticks import (
     normalize_stock_tick_payload,
 )
 
-__version__ = "0.7.0"
+__version__ = "0.9.0"
 
 __all__ = [
     "APIResponseError",
+    "AuthSignHarness",
     "KaipanlaClient",
+    "auth",
+    "create_auth_harness",
+    "socket_proto",
     "KaipanlaMarketDataClient",
     "FeedMessage",
     "FeedMessageKind",
