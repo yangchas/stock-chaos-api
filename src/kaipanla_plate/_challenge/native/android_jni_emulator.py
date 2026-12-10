@@ -72,7 +72,26 @@ class AuthSignHarness:
         self._map_runtime()
         self._map_jni()
         self._relocate()
-        self.uc.hook_add(UC_HOOK_CODE, self._code_hook)
+        # Only intercept stub / JNI / sentinel addresses instead of every ARM64
+        # instruction (~228x faster AES-GCM decryption).
+        self.uc.hook_add(
+            UC_HOOK_CODE,
+            self._code_hook,
+            begin=STUB_BASE,
+            end=STUB_BASE + STUB_SIZE - 1,
+        )
+        self._arena_mark = 0
+        self._handle_mark = 0
+        self._tb_calls = 0
+        self._has_flush_tb = hasattr(self.uc, "ctl_flush_tb")
+        self._warmed_up = False
+        # Release the 3.95 MB raw ELF copy once PT_LOAD and relocations are mapped.
+        self.elf_bytes = b""
+        self.elf = None  # type: ignore[assignment]
+        try:
+            self._stream.close()
+        except Exception:
+            pass
 
     def say(self, *parts: object) -> None:
         if self.verbose:
@@ -619,29 +638,56 @@ class AuthSignHarness:
         self.uc.reg_write(UC_ARM64_REG_LR, SENTINEL)
         self.uc.reg_write(UC_ARM64_REG_PC, address)
         self.say("call", name, hex(address), "args", [hex(a) for a in args])
-        self.uc.emu_start(address, SENTINEL, timeout=20_000_000, count=20_000_000)
+        self.uc.emu_start(address, SENTINEL, timeout=30_000_000, count=0)
         result = self._reg(UC_ARM64_REG_X0)
         self.say("return", name, hex(result), "pc", hex(self._reg(UC_ARM64_REG_PC)))
         return result
+
+    def _reset_ephemeral(self) -> None:
+        if self._arena_mark:
+            self.alloc_cursor = self._arena_mark
+            self.next_handle = self._handle_mark
+            self.byte_arrays.clear()
+            self.jstring_values.clear()
+        if self._has_flush_tb:
+            self._tb_calls += 1
+            if self._tb_calls >= 500:
+                self._tb_calls = 0
+                self.uc.ctl_flush_tb()
 
     def init_asset(self) -> None:
         method = "Java_com_yzj_kaipanh_newindex_data_SocketRepository_initBaxPwd"
         self.call(self.export_addresses[method], [self.env_addr, ENV_BASE + 0x2000,
                   self.asset_manager_handle], "initBaxPwd")
+        if not self._warmed_up:
+            self._warmed_up = True
+            # Trigger one-time pthread_once / OpenSSL lazy heap allocations
+            # before capturing the reusable ephemeral arena mark.
+            _ = self.sign("w" * 32, "f60aa0e1-b310-4793-9687-b78fbf94b5ff", "99", "1796683443")
+            wrapped = self._byte_array_native("encodeAESGCMMsg", b"warmup")
+            _ = self._byte_array_native("decodeAESGCMMsg", wrapped)
+            self.byte_arrays.clear()
+            self.jstring_values.clear()
+            self.alloc_sizes.clear()
+            self._arena_mark = self.alloc_cursor
+            self._handle_mark = self.next_handle
 
     def sign(self, challenge: str, device_id: str, conn_type: str, server_time: str) -> bytes:
-        for value in (challenge, device_id, conn_type, server_time):
-            h = self._jni_handle()
-            self.jstring_values[h] = value
-            setattr(self, "_last_jstring_" + str(len(self.jstring_values)), h)
-        handles = list(self.jstring_values.keys())[-4:]
-        method = "Java_com_yzj_kaipanh_newindex_data_SocketRepository_whiteBoxEncrypt"
-        ret = self.call(self.export_addresses[method],
-                        [self.env_addr, ENV_BASE + 0x2000, *handles], "whiteBoxEncrypt")
-        arr = self.byte_arrays.get(ret)
-        if arr is None:
-            return b""
-        return bytes(arr["data"])
+        try:
+            handles: list[int] = []
+            for value in (challenge, device_id, conn_type, server_time):
+                h = self._jni_handle()
+                self.jstring_values[h] = value
+                handles.append(h)
+            method = "Java_com_yzj_kaipanh_newindex_data_SocketRepository_whiteBoxEncrypt"
+            ret = self.call(self.export_addresses[method],
+                            [self.env_addr, ENV_BASE + 0x2000, *handles], "whiteBoxEncrypt")
+            arr = self.byte_arrays.get(ret)
+            if arr is None:
+                return b""
+            return bytes(arr["data"])
+        finally:
+            self._reset_ephemeral()
 
     def encode_aes_gcm(self, data: bytes) -> bytes:
         return self._byte_array_native("encodeAESGCMMsg", data)
@@ -650,15 +696,18 @@ class AuthSignHarness:
         return self._byte_array_native("decodeAESGCMMsg", data)
 
     def _byte_array_native(self, method_name: str, data: bytes) -> bytes:
-        handle = self._jni_handle()
-        self.byte_arrays[handle] = {"length": len(data), "data": bytearray(data)}
-        method = f"Java_com_yzj_kaipanh_newindex_data_SocketRepository_{method_name}"
-        ret = self.call(self.export_addresses[method],
-                        [self.env_addr, ENV_BASE + 0x2000, handle], method_name)
-        arr = self.byte_arrays.get(ret)
-        if arr is None:
-            return b""
-        return bytes(arr["data"])
+        try:
+            handle = self._jni_handle()
+            self.byte_arrays[handle] = {"length": len(data), "data": bytearray(data)}
+            method = f"Java_com_yzj_kaipanh_newindex_data_SocketRepository_{method_name}"
+            ret = self.call(self.export_addresses[method],
+                            [self.env_addr, ENV_BASE + 0x2000, handle], method_name)
+            arr = self.byte_arrays.get(ret)
+            if arr is None:
+                return b""
+            return bytes(arr["data"])
+        finally:
+            self._reset_ephemeral()
 
 
 if __name__ == "__main__":
