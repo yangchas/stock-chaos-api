@@ -8,8 +8,9 @@ from kaipanla_plate import auth, socket_proto
 
 class PublicProtocolApiTests(unittest.TestCase):
     def test_version_and_exports(self) -> None:
-        self.assertEqual(kaipanla_plate.__version__, "0.9.0")
+        self.assertEqual(kaipanla_plate.__version__, "0.9.1")
         self.assertEqual(socket_proto.PROTOCOL_API_VERSION, "1")
+        self.assertTrue(hasattr(kaipanla_plate, "fetch_kline_history"))
         for name in (
             "SERVER_HOST",
             "SERVER_PORT",
@@ -24,6 +25,7 @@ class PublicProtocolApiTests(unittest.TestCase):
             "pb_string",
             "encode_realtime_lhb_request",
             "encode_da_ban_stock_list_request",
+            "encode_kline_history_request",
             "encode_limit_up_ladder_request",
             "parse_da_ban_stock_list_response",
             "parse_limit_up_ladder_response",

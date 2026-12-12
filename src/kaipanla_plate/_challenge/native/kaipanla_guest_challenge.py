@@ -496,6 +496,12 @@ def _parse_kline(data: bytes) -> dict[str, Any]:
         if wire != 2:
             continue
         item = _proto_index(bytes(payload))
+        extra_10_raw = _proto_value(item, 10)
+        main_net_yuan = (
+            extra_10_raw - (1 << 64)
+            if isinstance(extra_10_raw, int) and extra_10_raw >= (1 << 63)
+            else extra_10_raw
+        )
         items.append({
             "day": _proto_value(item, 1),
             "time": _proto_value(item, 2),
@@ -506,7 +512,8 @@ def _parse_kline(data: bytes) -> dict[str, Any]:
             "volume_raw": _proto_value(item, 7),
             "turnover_raw": _proto_value(item, 8),
             "turnover_rate_raw": _proto_float(item, 9),
-            "extra_10_raw": _proto_value(item, 10),
+            "extra_10_raw": extra_10_raw,
+            "main_net_yuan": main_net_yuan,
             "limit_up_reason": _proto_string(item, 30),
             "limit_up_state": _proto_value(item, 33),
         })
@@ -539,6 +546,22 @@ def parse_stock_detail_response(command: int, data: bytes) -> dict[str, Any]:
     if command in (2400, 2402):
         return _parse_kline(data)
     raise ValueError(f"unsupported single-stock detail command: {command}")
+
+
+def encode_kline_history_request(
+    stock_id: str,
+    *,
+    kline_period: int = 1,
+    offset: int = 0,
+    count: int = 120,
+) -> bytes:
+    """Encode a one-shot APK command 2402 historical K-line request (stock or plate ID)."""
+    code = str(stock_id).strip()
+    if not code or any(char not in "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz._-" for char in code):
+        raise ValueError("stock_id must contain only letters, digits, dot, underscore or hyphen")
+    if kline_period < 1 or offset < 0 or count < 1 or count > 1000:
+        raise ValueError("kline_period must be >= 1, offset >= 0, and 1 <= count <= 1000")
+    return pb_string(1, code) + pb_int(2, kline_period) + pb_int(4, offset) + pb_int(5, count)
 
 
 def encode_stock_detail_requests(stock_id: str, *, kline_period: int = 1,

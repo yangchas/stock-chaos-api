@@ -6,6 +6,7 @@ from .client import APIResponseError, KaipanlaClient
 from .market_data import KaipanlaMarketDataClient
 from .challenge import (
     fetch_auction_bidding,
+    fetch_kline_history,
     fetch_limit_up_ladder,
     fetch_realtime_stock_quotes,
     fetch_socket_hierarchy,
@@ -31,7 +32,7 @@ from .ticks import (
     normalize_stock_tick_payload,
 )
 
-__version__ = "0.9.0"
+__version__ = "0.9.1"
 
 __all__ = [
     "APIResponseError",
@@ -48,6 +49,7 @@ __all__ = [
     "SubscriptionService",
     "SubscriptionSpec",
     "fetch_auction_bidding",
+    "fetch_kline_history",
     "fetch_limit_up_ladder",
     "fetch_realtime_stock_quotes",
     "fetch_socket_hierarchy",

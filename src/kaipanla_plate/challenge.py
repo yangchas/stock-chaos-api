@@ -893,3 +893,125 @@ def _load_driver_module(driver: Path):
     spec.loader.exec_module(module)
     return module
 
+
+def fetch_kline_history(
+    stock_id: str,
+    *,
+    period: int = 1,
+    count: int = 120,
+    offset: int = 0,
+    page_size: int = 1000,
+    timeout: float = 8.0,
+    harness: Any = None,
+    socket_factory: Any = None,
+) -> dict[str, Any]:
+    """Fetch historical K-line bars for a plate (e.g. ``801001``) or stock via command 2402.
+
+    Supports counts > 1000 automatically via ``offset`` pagination on a single mTLS connection.
+    """
+    import socket as _socket
+    import time as _time
+    import uuid as _uuid
+    from . import auth as _auth
+    from . import socket_proto as _sp
+
+    code = str(stock_id).strip()
+    if not code:
+        raise ValueError("stock_id must not be empty")
+    if period < 1 or count < 1 or offset < 0 or not 1 <= page_size <= 1000 or timeout <= 0:
+        raise ValueError("period >= 1, count >= 1, offset >= 0, 1 <= page_size <= 1000, timeout > 0 required")
+
+    active_harness = harness if harness is not None else _auth.create_auth_harness(verbose=False)
+    if socket_factory is None:
+        ctx = _sp.load_mtls_context()[0]
+        raw_sock = _socket.create_connection((_sp.SERVER_HOST, _sp.SERVER_PORT), timeout=timeout)
+        sock = ctx.wrap_socket(raw_sock, server_hostname=_sp.TLS_SNI)
+        sock.settimeout(timeout)
+    else:
+        sock = socket_factory()
+
+    rows: list[dict[str, Any]] = []
+    seen_keys: set[tuple[int, int]] = set()
+    pages = 0
+    last_meta: dict[str, Any] = {}
+    try:
+        stime = chal = None
+        for _ in range(8):
+            pkt = _sp.read_packet(sock)
+            if pkt.get("command") == 260:
+                fields = {f: v for f, _w, v in _sp.parse_proto(pkt["body"])}
+                stime = int(fields[1])
+                chal = bytes(fields[2]).decode("utf-8")
+                break
+        if stime is None or chal is None:
+            raise RuntimeError("missing Kaipanla command 260 challenge")
+        dev = str(_uuid.uuid4())
+        sig = active_harness.sign(chal, dev, "99", str(stime))
+        sock.sendall(_sp.make_packet(3, 2, 610, (2 << 3) | 1, body=active_harness.encode_aes_gcm(_sp.auth_request(dev, sig))))
+        for _ in range(8):
+            pkt = _sp.read_packet(sock)
+            _sp.decrypt_packet_body(active_harness, pkt)
+            if pkt.get("command") in (601, 610):
+                break
+        else:
+            raise RuntimeError("Kaipanla guest auth did not succeed")
+
+        cursor = offset
+        while len(rows) < count:
+            want = min(page_size, count - len(rows))
+            req = _sp.encode_kline_history_request(code, kline_period=period, offset=cursor, count=want)
+            sock.sendall(_sp.make_packet(3, 3, 2402, 1, body=active_harness.encode_aes_gcm(req)))
+            deadline = _time.monotonic() + timeout
+            page_data = None
+            while _time.monotonic() < deadline:
+                pkt = _sp.read_packet(sock)
+                _sp.decrypt_packet_body(active_harness, pkt)
+                if pkt.get("command") == 2402:
+                    page_data = _sp.parse_stock_detail_response(2402, pkt["body"])
+                    break
+            if page_data is None:
+                raise TimeoutError(f"timed out waiting for command 2402 page offset={cursor}")
+            pages += 1
+            last_meta = {k: page_data.get(k) for k in ("period", "timestamp", "total_market_cap_raw", "issue_price_raw", "plate_type", "plate_day")}
+            items = page_data.get("items") or []
+            if not items:
+                break
+            added = 0
+            for item in items:
+                day_int = int(item.get("day") or 0)
+                time_int = int(item.get("time") or 0)
+                if (day_int, time_int) in seen_keys:
+                    continue
+                seen_keys.add((day_int, time_int))
+                day_str = str(day_int)
+                iso_date = f"{day_str[:4]}-{day_str[4:6]}-{day_str[6:8]}" if len(day_str) == 8 else ""
+                rows.append({
+                    **item,
+                    "date": iso_date,
+                    "open": round((item.get("open_raw") or 0) / 10000.0, 4),
+                    "close": round((item.get("close_raw") or 0) / 10000.0, 4),
+                    "high": round((item.get("high_raw") or 0) / 10000.0, 4),
+                    "low": round((item.get("low_raw") or 0) / 10000.0, 4),
+                    "volume_lots": int(item.get("volume_raw") or 0),
+                    "turnover_yuan": int(item.get("turnover_raw") or 0),
+                    "turnover_rate_pct": float(item.get("turnover_rate_raw") or 0.0),
+                })
+                added += 1
+            if len(items) < want or added == 0:
+                break
+            cursor += len(items)
+    finally:
+        try:
+            sock.close()
+        except Exception:
+            pass
+
+    return {
+        "stock_id": code,
+        "period": period,
+        "count": len(rows),
+        "pages": pages,
+        "items": rows,
+        "metadata": last_meta,
+    }
+
